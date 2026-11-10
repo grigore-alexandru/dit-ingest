@@ -208,7 +208,7 @@ export function buildWinVolumes(inv: WinInventory, machine: MachineKind): Volume
     const fileSystem = vol.fileSystem ?? '';
     if (fileSystem === '') continue; // RAW / unformatted: nothing to read or write
     const part = inv.partitions.find((p) =>
-      (p.accessPaths ?? []).some((a) => samePath(a, vol.path)),
+      p.accessPaths.some((a) => samePath(a, vol.path)),
     );
     const mountPath = mountPathOf(vol, part);
     if (mountPath === null) continue; // not reachable by a path (recovery, EFI, …)
