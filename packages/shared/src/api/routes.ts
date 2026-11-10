@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { EmptySchema, JobIdSchema, PlanIdSchema, ProjectIdSchema, SessionIdSchema, ThumbnailIdSchema } from './common.js';
 import {
+  AddDestinationRequestSchema,
+  AddDestinationResponseSchema,
   DestinationsResponseSchema,
   EjectRequestSchema,
   EjectResponseSchema,
@@ -22,11 +24,13 @@ import {
   UpdateProjectRequestSchema,
 } from './projects.js';
 import {
+  AttachNarrativeRequestSchema,
   CardsResponseSchema,
   DrivesResponseSchema,
   HistoryQuerySchema,
   HistoryResponseSchema,
   ReportsQuerySchema,
+  ReportFileParamsSchema,
   ReportsResponseSchema,
   SessionReportSchema,
 } from './reports.js';
@@ -62,6 +66,13 @@ export const API_ROUTES = {
   getStatus: { method: 'GET', path: '/api/status', response: StatusResponseSchema, cli: 'dit status' },
   getSources: { method: 'GET', path: '/api/sources', response: SourcesResponseSchema },
   getDestinations: { method: 'GET', path: '/api/destinations', response: DestinationsResponseSchema },
+  addDestination: {
+    method: 'POST',
+    path: '/api/destinations',
+    body: AddDestinationRequestSchema,
+    response: AddDestinationResponseSchema,
+    cli: 'dit dest add',
+  },
 
   listProjects: { method: 'GET', path: '/api/projects', response: ProjectsResponseSchema },
   getProject: { method: 'GET', path: '/api/projects/:id', params: idParam(ProjectIdSchema), response: ProjectSchema },
@@ -125,6 +136,16 @@ export const API_ROUTES = {
     response: SessionReportSchema,
     cli: 'dit report',
   },
+  attachNarrative: {
+    method: 'POST',
+    path: '/api/reports/:id/narrative',
+    params: idParam(SessionIdSchema),
+    body: AttachNarrativeRequestSchema,
+    response: SessionReportSchema,
+    cli: 'dit report --narrative-file',
+  },
+  /** Rendered report file (text/html, application/pdf, application/json). */
+  getReportFile: { method: 'GET', path: '/api/reports/:id/files/:kind', params: ReportFileParamsSchema, response: 'binary' },
   getHistory: { method: 'GET', path: '/api/history', query: HistoryQuerySchema, response: HistoryResponseSchema },
 
   getRegistryCards: { method: 'GET', path: '/api/registry/cards', response: CardsResponseSchema },

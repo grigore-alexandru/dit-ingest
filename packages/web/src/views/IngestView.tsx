@@ -120,6 +120,7 @@ export function IngestView() {
   const [srcSel, setSrcSel] = useState<Set<string>>(new Set());
   const [dstChoice, setDstSel] = useState<Set<string> | null>(null);
   const [folder, setFolder] = useState('');
+  const [destFolder, setDestFolder] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -216,6 +217,12 @@ export function IngestView() {
             {status.destinations.map((d) => (
               <DestRow key={d.driveId ?? d.name} d={d} checked={d.driveId !== null && dstSel.has(d.driveId)} onToggle={() => { if (d.driveId) setDstSel(toggle(dstSel, d.driveId)); }} />
             ))}
+            <div className="panel-body row" style={{ borderTop: '1px solid var(--line-2)' }}>
+              <input className="input mono" style={{ flex: 1 }} placeholder="/path/to/drive-or-folder (destination)" value={destFolder} onChange={(e) => { setDestFolder(e.target.value); }} />
+              <button className="btn btn-sm" disabled={!destFolder.trim() || busy} onClick={() => { run(async () => { await api.addDestination({ path: destFolder.trim() }); setDestFolder(''); }); }}>
+                Add destination
+              </button>
+            </div>
           </section>
         </div>
         <section className="panel">

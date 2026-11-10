@@ -29,8 +29,8 @@ describe('DitError', () => {
   });
 
   it('has 22 unique UPPER_SNAKE codes', () => {
-    expect(DIT_ERROR_CODES).toHaveLength(22);
-    expect(new Set(DIT_ERROR_CODES).size).toBe(22);
+    expect(DIT_ERROR_CODES).toHaveLength(24);
+    expect(new Set(DIT_ERROR_CODES).size).toBe(24);
     for (const c of DIT_ERROR_CODES) expect(c).toMatch(/^[A-Z]+(_[A-Z]+)*$/);
   });
 });

@@ -30,3 +30,6 @@ Thumbs.db
 # agent workspaces
 .superpowers/
 .claude/worktrees/
+
+# launcher build marker
+.build-stamp

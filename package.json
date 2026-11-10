@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc -b && pnpm --filter @dit/web build",
-    "typecheck": "tsc -b && pnpm -r --parallel exec tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc -b && pnpm -r --parallel exec tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests --project \"!gate-a\" --project \"!gate-b\"",
     "test:gate-a": "vitest run --passWithNoTests --project gate-a",

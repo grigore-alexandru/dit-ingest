@@ -148,3 +148,10 @@ export const DriveRecordSchema = z.object({
 export type DriveRecord = z.infer<typeof DriveRecordSchema>;
 export const DrivesResponseSchema = z.object({ drives: z.array(DriveRecordSchema) });
 export type DrivesResponse = z.infer<typeof DrivesResponseSchema>;
+
+/** POST /api/reports/:id/narrative — `dit report <session> --narrative-file f`: attaches Claude's narrative. */
+export const AttachNarrativeRequestSchema = z.object({ text: z.string().min(1).max(100_000) });
+export type AttachNarrativeRequest = z.input<typeof AttachNarrativeRequestSchema>;
+
+export const REPORT_FILE_KINDS = ['html', 'pdf', 'json'] as const;
+export const ReportFileParamsSchema = z.object({ id: SessionIdSchema, kind: z.enum(REPORT_FILE_KINDS) });
