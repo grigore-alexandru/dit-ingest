@@ -25,7 +25,11 @@ const volumeSchema = z.object({
 const partitionSchema = z.object({
   diskNumber: z.number(),
   partitionNumber: z.number().optional(),
-  accessPaths: z.array(z.string()).nullable().optional(),
+  accessPaths: z
+    .array(z.string().nullable())
+    .nullable()
+    .optional()
+    .transform((a) => (a ?? []).filter((s): s is string => typeof s === 'string')),
   isSystem: flag,
   isBoot: flag,
   isReadOnly: flag,
