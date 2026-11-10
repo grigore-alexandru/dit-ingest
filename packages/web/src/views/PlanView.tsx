@@ -1,4 +1,4 @@
-import type { Plan, PlanEdit } from '@dit/shared';
+import type { ApiPlan, ApiPlanEdit } from '@dit/shared';
 import { useState } from 'react';
 import { useApi } from '../api/index.js';
 import { ApproveBar } from '../components/ApproveBar.js';
@@ -10,7 +10,7 @@ import { AccountingSection, CalibrationSection, DaysSection, ExcludedSection, In
 const TABS = ['tree', 'days', 'calibration', 'inbox', 'excluded', 'accounting'] as const;
 type Tab = (typeof TABS)[number];
 
-function DestinationSpace({ plan }: { plan: Plan }) {
+function DestinationSpace({ plan }: { plan: ApiPlan }) {
   return (
     <div className="grid-3" style={{ marginBottom: 16 }}>
       {plan.destinations.map((d) => {
@@ -53,7 +53,7 @@ export function PlanView({ planId }: { planId: string }) {
   const plan = state.data;
   if (!plan) return <div className="page">{state.loading ? <Loading /> : <ErrorNote error={state.error} />}</div>;
 
-  const run = (fn: () => Promise<Plan | undefined>) => {
+  const run = (fn: () => Promise<ApiPlan | undefined>) => {
     setBusy(true);
     fn()
       .then((p) => {
@@ -62,7 +62,7 @@ export function PlanView({ planId }: { planId: string }) {
       }, (e: unknown) => { setError(errorText(e)); })
       .finally(() => { setBusy(false); });
   };
-  const onEdit = (edits: PlanEdit[]) => { run(() => api.editPlan(plan.planId, { edits })); };
+  const onEdit = (edits: ApiPlanEdit[]) => { run(() => api.editPlan(plan.planId, { edits })); };
   const total = plan.tree;
   const projectOptions = (projects.data?.projects ?? []).map((p) => ({ id: p.settings.projectId, name: p.folderName }));
 

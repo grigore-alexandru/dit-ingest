@@ -1,12 +1,12 @@
-import type { InboxTarget, Plan, PlanEdit, PlanItem, PlanTreeNode } from '@dit/shared';
+import type { InboxTarget, ApiPlan, ApiPlanEdit, ApiPlanItem, PlanTreeNode } from '@dit/shared';
 import { useMemo, useState } from 'react';
 import { Thumb } from '../components/common.js';
 import { formatBytes, formatCount, formatLocalDate, formatLocalDateTime, formatOffset } from '../lib/format.js';
 
-type Edit = (edits: PlanEdit[]) => void;
+type Edit = (edits: ApiPlanEdit[]) => void;
 
 /** Candidate project days for move / assign selects: Day 00 dates in the inbox + start…end (or +13). */
-export function candidateDays(plan: Plan): string[] {
+export function candidateDays(plan: ApiPlan): string[] {
   const out = new Set<string>();
   const start = Date.parse(`${plan.project.startDate}T00:00:00Z`);
   const end = plan.project.endDate ? Date.parse(`${plan.project.endDate}T00:00:00Z`) : start + 13 * 86_400_000;
@@ -15,12 +15,12 @@ export function candidateDays(plan: Plan): string[] {
   return [...out].sort();
 }
 
-function dayOption(plan: Plan, day: string): string {
+function dayOption(plan: ApiPlan, day: string): string {
   const n = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${plan.project.startDate}T00:00:00Z`)) / 86_400_000) + 1;
   return `Day ${String(Math.max(0, n)).padStart(2, '0')} - ${formatLocalDate(day)}`;
 }
 
-function DaySelect({ plan, value, onPick, label }: { plan: Plan; value: string; onPick: (day: string) => void; label: string }) {
+function DaySelect({ plan, value, onPick, label }: { plan: ApiPlan; value: string; onPick: (day: string) => void; label: string }) {
   return (
     <select className="input" style={{ height: 24 }} aria-label={label} value={value} onChange={(e) => { if (e.target.value) onPick(e.target.value); }}>
       <option value="">{label}…</option>
@@ -35,11 +35,11 @@ function DaySelect({ plan, value, onPick, label }: { plan: Plan; value: string; 
 
 // ---------------------------------------------------------------- tree
 
-export function TreeSection({ plan, onEdit, busy }: { plan: Plan; onEdit: Edit; busy: boolean }) {
+export function TreeSection({ plan, onEdit, busy }: { plan: ApiPlan; onEdit: Edit; busy: boolean }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(['', ...plan.tree.children.map((c) => c.path)]));
   const [folder, setFolder] = useState<string | null>(null);
   const itemsByFolder = useMemo(() => {
-    const m = new Map<string, PlanItem[]>();
+    const m = new Map<string, ApiPlanItem[]>();
     for (const i of plan.items) {
       if (i.targetPath === null) continue;
       const dir = i.targetPath.slice(0, i.targetPath.lastIndexOf('/'));
@@ -125,7 +125,7 @@ export function TreeSection({ plan, onEdit, busy }: { plan: Plan; onEdit: Edit; 
 
 // ---------------------------------------------------------------- days
 
-export function DaysSection({ plan }: { plan: Plan }) {
+export function DaysSection({ plan }: { plan: ApiPlan }) {
   return (
     <div className="stack">
       {plan.days.map((d) => (
@@ -146,7 +146,7 @@ export function DaysSection({ plan }: { plan: Plan }) {
 
 // ---------------------------------------------------------------- calibration
 
-export function CalibrationSection({ plan, onEdit, busy }: { plan: Plan; onEdit: Edit; busy: boolean }) {
+export function CalibrationSection({ plan, onEdit, busy }: { plan: ApiPlan; onEdit: Edit; busy: boolean }) {
   return (
     <div className="stack">
       {plan.cameras.map((c) => (
@@ -212,7 +212,7 @@ export function suggestionDay(s: string | null): string | null {
   return m ? `${m[3] ?? ''}-${m[2] ?? ''}-${m[1] ?? ''}` : null;
 }
 
-export function InboxSection({ plan, onEdit, busy, projects }: { plan: Plan; onEdit: Edit; busy: boolean; projects: { id: string; name: string }[] }) {
+export function InboxSection({ plan, onEdit, busy, projects }: { plan: ApiPlan; onEdit: Edit; busy: boolean; projects: { id: string; name: string }[] }) {
   const byId = useMemo(() => new Map(plan.items.map((i) => [i.itemId, i])), [plan.items]);
   if (plan.inbox.length === 0) return <div className="empty">Inbox is empty — every file has a place.</div>;
   const assign = (itemIds: string[], target: InboxTarget) => { onEdit([{ op: 'assign-inbox', refs: { itemIds }, target }]); };
@@ -228,7 +228,7 @@ export function InboxSection({ plan, onEdit, busy, projects }: { plan: Plan; onE
             className="btn btn-sm btn-dark"
             disabled={busy}
             onClick={() => {
-              const edits: PlanEdit[] = withSuggestion.map((e) => ({
+              const edits: ApiPlanEdit[] = withSuggestion.map((e) => ({
                 op: 'assign-inbox',
                 refs: { itemIds: [e.itemId] },
                 target: { kind: 'day', day: suggestionDay(e.suggestion) ?? plan.project.startDate },
@@ -280,7 +280,7 @@ export function InboxSection({ plan, onEdit, busy, projects }: { plan: Plan; onE
 
 // ---------------------------------------------------------------- excluded / duplicates / accounting
 
-export function ExcludedSection({ plan, onEdit, busy }: { plan: Plan; onEdit: Edit; busy: boolean }) {
+export function ExcludedSection({ plan, onEdit, busy }: { plan: ApiPlan; onEdit: Edit; busy: boolean }) {
   return (
     <div className="stack">
       <div className="panel">
@@ -317,7 +317,7 @@ export function ExcludedSection({ plan, onEdit, busy }: { plan: Plan; onEdit: Ed
   );
 }
 
-export function AccountingSection({ plan }: { plan: Plan }) {
+export function AccountingSection({ plan }: { plan: ApiPlan }) {
   return (
     <div className="panel">
       <table className="table">

@@ -48,7 +48,7 @@ export const SourceProgressSchema = z.object({
 export type SourceProgress = z.infer<typeof SourceProgressSchema>;
 
 export const FileProgressSchema = z.object({
-  fileId: z.string().min(1), // = PlanItem.itemId for ingest jobs
+  fileId: z.string().min(1), // = ApiPlanItem.itemId for ingest jobs
   name: z.string(), // final file name
   sourceVolumeKey: VolumeKeySchema,
   sizeBytes: BytesSchema,

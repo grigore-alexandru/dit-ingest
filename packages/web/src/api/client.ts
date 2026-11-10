@@ -18,7 +18,7 @@ import {
   type Job,
   type JobAction,
   type PatchPlanRequest,
-  type Plan,
+  type ApiPlan,
   type Project,
   type ProjectsResponse,
   type PutTemplateRequest,
@@ -48,10 +48,10 @@ export interface ApiClient {
   updateProject(id: string, body: UpdateProjectRequest): Promise<Project>;
   deleteProject(id: string): Promise<{ deleted: true }>;
   scan(body: ScanRequest): Promise<ScanResponse>;
-  buildPlan(body: BuildPlanRequest): Promise<Plan>;
-  getPlan(id: string): Promise<Plan>;
-  editPlan(id: string, body: PatchPlanRequest): Promise<Plan>;
-  approvePlan(id: string, body: ApprovePlanRequest): Promise<Plan>;
+  buildPlan(body: BuildPlanRequest): Promise<ApiPlan>;
+  getPlan(id: string): Promise<ApiPlan>;
+  editPlan(id: string, body: PatchPlanRequest): Promise<ApiPlan>;
+  approvePlan(id: string, body: ApprovePlanRequest): Promise<ApiPlan>;
   createJob(body: CreateJobRequest): Promise<Job>;
   getJob(id: string): Promise<Job>;
   jobAction(id: string, action: JobAction): Promise<Job>;
@@ -152,10 +152,10 @@ export class HttpApiClient implements ApiClient {
     this.call<Project>('updateProject', { params: { id }, body });
   deleteProject = (id: string) => this.call<{ deleted: true }>('deleteProject', { params: { id } });
   scan = (body: ScanRequest) => this.call<ScanResponse>('scan', { body });
-  buildPlan = (body: BuildPlanRequest) => this.call<Plan>('buildPlan', { body });
-  getPlan = (id: string) => this.call<Plan>('getPlan', { params: { id } });
-  editPlan = (id: string, body: PatchPlanRequest) => this.call<Plan>('editPlan', { params: { id }, body });
-  approvePlan = (id: string, body: ApprovePlanRequest) => this.call<Plan>('approvePlan', { params: { id }, body });
+  buildPlan = (body: BuildPlanRequest) => this.call<ApiPlan>('buildPlan', { body });
+  getPlan = (id: string) => this.call<ApiPlan>('getPlan', { params: { id } });
+  editPlan = (id: string, body: PatchPlanRequest) => this.call<ApiPlan>('editPlan', { params: { id }, body });
+  approvePlan = (id: string, body: ApprovePlanRequest) => this.call<ApiPlan>('approvePlan', { params: { id }, body });
   createJob = (body: CreateJobRequest) => this.call<Job>('createJob', { body });
   getJob = (id: string) => this.call<Job>('getJob', { params: { id } });
   jobAction = (id: string, action: JobAction) => {

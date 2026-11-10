@@ -19,7 +19,7 @@ import type {
   JobId,
   Notification,
   PatchPlanRequest,
-  Plan,
+  ApiPlan,
   PlanId,
   Project,
   ProjectId,
@@ -53,7 +53,7 @@ type EventBody = ServerEvent extends infer E ? (E extends ServerEvent ? Omit<E, 
 interface PlanRecord {
   req: BuildPlanRequest;
   edits: PlanEditsState;
-  plan: Plan;
+  plan: ApiPlan;
 }
 
 export interface MockOptions {
@@ -242,7 +242,7 @@ export class MockEngine implements ApiClient, EventStream {
     return rec;
   }
 
-  private rebuild(req: BuildPlanRequest, edits: PlanEditsState, planId: PlanId): Plan {
+  private rebuild(req: BuildPlanRequest, edits: PlanEditsState, planId: PlanId): ApiPlan {
     const project = this.projects.get(req.projectId) ?? this.notFound('Project');
     const o = req.overrides ?? {};
     const settings = {
@@ -349,10 +349,10 @@ export class MockEngine implements ApiClient, EventStream {
       sources: this.sources.filter((s) => !body.sources?.length || body.sources.includes(s.source.volume.volumeKey)).map((s) => s.source),
     }));
   buildPlan = (body: BuildPlanRequest) => this.respond(() => this.makePlan(body, `${String(Date.now())}-${String(this.plans.size)}`).plan);
-  getPlan = (id: string) => this.respond(() => (this.plans.get(id) ?? this.notFound('Plan')).plan);
+  getPlan = (id: string) => this.respond(() => (this.plans.get(id) ?? this.notFound('ApiPlan')).plan);
   editPlan = (id: string, body: PatchPlanRequest) =>
     this.respond(() => {
-      const rec = this.plans.get(id) ?? this.notFound('Plan');
+      const rec = this.plans.get(id) ?? this.notFound('ApiPlan');
       if (rec.plan.state !== 'draft') throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'Only draft plans can be edited');
       applyEdits(rec.edits, body.edits, rec.plan.items);
       rec.plan = this.rebuild(rec.req, rec.edits, rec.plan.planId);
@@ -360,7 +360,7 @@ export class MockEngine implements ApiClient, EventStream {
     });
   approvePlan = (id: string, body: ApprovePlanRequest) =>
     this.respond(() => {
-      const rec = this.plans.get(id) ?? this.notFound('Plan');
+      const rec = this.plans.get(id) ?? this.notFound('ApiPlan');
       if (rec.plan.planHash !== body.planHash) throw new ApiRequestError(409, 'PLAN_HASH_MISMATCH', 'The plan changed since you viewed it');
       if (!rec.plan.approvable) throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', rec.plan.blockers.join('; '));
       rec.plan = { ...rec.plan, state: 'approved', approvedAt: this.iso() };
@@ -368,8 +368,8 @@ export class MockEngine implements ApiClient, EventStream {
     });
   createJob = (body: CreateJobRequest) =>
     this.respond<Job>(() => {
-      const rec = this.plans.get(body.planId) ?? this.notFound('Plan');
-      if (rec.plan.state !== 'approved') throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'Plan is not approved');
+      const rec = this.plans.get(body.planId) ?? this.notFound('ApiPlan');
+      if (rec.plan.state !== 'approved') throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'ApiPlan is not approved');
       rec.plan = { ...rec.plan, state: 'executing' };
       const title = `${rec.plan.sources.map((s) => s.label).join(' + ')} → ${rec.plan.destinations.map((d) => d.name.split(' ')[0] ?? d.name).join(' + ')}`;
       const job = new JobSim(mockUuid(`job-${rec.plan.planId}`) as JobId, title, rec.plan, this.sources, this.destinations, this.now);

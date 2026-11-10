@@ -6,12 +6,12 @@ import type {
   InboxEntry,
   InboxTarget,
   IsoUtc,
-  Plan,
-  PlanCamera,
+  ApiPlan,
+  ApiPlanCamera,
   PlanDay,
-  PlanEdit,
+  ApiPlanEdit,
   PlanId,
-  PlanItem,
+  ApiPlanItem,
   PlanTreeNode,
   ProjectSettings,
 } from '@dit/shared';
@@ -53,7 +53,7 @@ export function emptyEdits(): PlanEditsState {
   return { dayOverrides: new Map(), inbox: new Map(), excluded: new Set(), labels: new Map(), offsets: new Map() };
 }
 
-export function applyEdits(state: PlanEditsState, edits: PlanEdit[], items: PlanItem[]): void {
+export function applyEdits(state: PlanEditsState, edits: ApiPlanEdit[], items: ApiPlanItem[]): void {
   const groupOf = new Map(items.map((i) => [i.itemId, i.groupId]));
   const groups = (refs: { itemIds?: string[] | undefined; groupIds?: string[] | undefined }) => {
     const out = new Set(refs.groupIds ?? []);
@@ -96,14 +96,14 @@ function thumbId(f: CatalogFile): string | null {
   return `m-${f.category}-${String(hashString(f.key) % 100000)}`;
 }
 
-export function buildMockPlan(input: MockPlanInput): Plan {
+export function buildMockPlan(input: MockPlanInput): ApiPlan {
   const { project, edits } = input;
   const zone = project.zones[0]?.zone ?? 'UTC';
-  const items: PlanItem[] = [];
+  const items: ApiPlanItem[] = [];
   const excluded: ExcludedEntry[] = [];
-  const duplicates: Plan['duplicates'] = [];
+  const duplicates: ApiPlan['duplicates'] = [];
   const inbox: InboxEntry[] = [];
-  const accounting: Plan['accounting'] = [];
+  const accounting: ApiPlan['accounting'] = [];
   const driveIds = input.destinations.map((d) => d.destination.driveId).filter((d): d is DriveId => d !== null);
 
   for (const src of input.sources) {
@@ -207,7 +207,7 @@ export function buildMockPlan(input: MockPlanInput): Plan {
   const folderName = `Trip - ${project.name} - ${project.monthLabel ?? monthLabel(project.startDate)}`;
   const slowestRead = Math.min(...input.sources.map((s) => s.readSpeed));
 
-  const destinations: Plan['destinations'] = input.destinations.flatMap((d) => {
+  const destinations: ApiPlan['destinations'] = input.destinations.flatMap((d) => {
     const driveId = d.destination.driveId;
     if (driveId === null) return [];
     let newFiles = 0, existingFiles = 0, conflicts = 0, requiredBytes = 0;
@@ -248,7 +248,7 @@ export function buildMockPlan(input: MockPlanInput): Plan {
   }
 
   const cameraKeys = [...new Set(items.map((i) => i.cameraKey))];
-  const cameras: PlanCamera[] = cameraKeys.map((cameraKey) => {
+  const cameras: ApiPlanCamera[] = cameraKeys.map((cameraKey) => {
     const info = CAMERA_INFO[cameraKey] ?? { model: cameraKey, label: cameraKey, serial: null };
     const camItems = items.filter((i) => i.cameraKey === cameraKey && i.role === 'primary' && i.captureLocal !== null && i.thumbnailId !== null);
     const step = Math.max(1, Math.floor(camItems.length / 4));
@@ -305,7 +305,7 @@ export function buildMockPlan(input: MockPlanInput): Plan {
   };
 }
 
-function buildTree(rootName: string, items: PlanItem[]): PlanTreeNode {
+function buildTree(rootName: string, items: ApiPlanItem[]): PlanTreeNode {
   const root: PlanTreeNode = { name: rootName, path: '', files: 0, bytes: 0, newFiles: 0, existingFiles: 0, conflicts: 0, children: [] };
   for (const i of items) {
     if (i.targetPath === null) continue;

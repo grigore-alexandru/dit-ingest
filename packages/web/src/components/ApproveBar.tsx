@@ -1,13 +1,13 @@
-import type { Plan } from '@dit/shared';
+import type { ApiPlan } from '@dit/shared';
 import { formatDuration } from '../lib/format.js';
 
 /** Approval is refused locally while anything blocks it; the server enforces the same rules. */
-export function approveBlockers(plan: Plan): string[] {
+export function approveBlockers(plan: ApiPlan): string[] {
   const out = [...plan.blockers];
   if (plan.inbox.length > 0 && !out.some((b) => b.toLowerCase().includes('inbox'))) {
     out.unshift(`${String(plan.inbox.length)} file(s) in the Inbox need a decision`);
   }
-  if (plan.state !== 'draft') out.push(`Plan is ${plan.state}`);
+  if (plan.state !== 'draft') out.push(`ApiPlan is ${plan.state}`);
   return out;
 }
 
@@ -17,7 +17,7 @@ export function ApproveBar({
   onApprove,
   onStart,
 }: {
-  plan: Plan;
+  plan: ApiPlan;
   busy: boolean;
   onApprove: () => void;
   onStart: () => void;
@@ -43,11 +43,11 @@ export function ApproveBar({
           </div>
         ) : plan.state === 'expired' ? (
           <div>
-            <strong className="accent">Plan expired</strong> <span className="muted">{plan.expiredReason}</span>
+            <strong className="accent">ApiPlan expired</strong> <span className="muted">{plan.expiredReason}</span>
           </div>
         ) : (
           <div>
-            <strong>Plan {plan.state}.</strong> <span className="muted">The engine re-checks card, destinations and space at start.</span>
+            <strong>ApiPlan {plan.state}.</strong> <span className="muted">The engine re-checks card, destinations and space at start.</span>
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Plan } from '@dit/shared';
+import type { ApiPlan } from '@dit/shared';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RateWindow } from '../lib/eta.js';
@@ -12,7 +12,7 @@ import { StatusBar } from './StatusBar.js';
 
 afterEach(cleanup);
 
-let plan: Plan;
+let plan: ApiPlan;
 beforeAll(async () => {
   const engine = new MockEngine({ autoTick: false, latencyMs: 0, warmupSec: 0 });
   plan = await engine.buildPlan({ projectId: (await engine.listProjects()).projects[0]?.settings.projectId ?? '', sources: ['disk5s1'], destinations: [(await engine.getDestinations()).destinations[0]?.driveId ?? ''] });
@@ -37,7 +37,7 @@ describe('ApproveBar', () => {
   });
 
   it('enables approval with an empty inbox and shows the plan hash', () => {
-    const ready: Plan = { ...plan, inbox: [], blockers: [], approvable: true };
+    const ready: ApiPlan = { ...plan, inbox: [], blockers: [], approvable: true };
     const onApprove = vi.fn();
     render(<ApproveBar plan={ready} busy={false} onApprove={onApprove} onStart={vi.fn()} />);
     const button = screen.getByRole('button', { name: /approve plan/i });

@@ -52,7 +52,7 @@ export const PlanItemSchema = z.object({
   /** E.g. "path longer than 240 characters", "name sanitized: ':' → '_'". */
   warnings: z.array(z.string()),
 });
-export type PlanItem = z.infer<typeof PlanItemSchema>;
+export type ApiPlanItem = z.infer<typeof PlanItemSchema>;
 
 /** Folder of the final tree (identical on every destination), with totals of its whole subtree. */
 export interface PlanTreeNode {
@@ -97,7 +97,7 @@ export const PlanCameraSchema = z.object({
     }),
   ),
 });
-export type PlanCamera = z.infer<typeof PlanCameraSchema>;
+export type ApiPlanCamera = z.infer<typeof PlanCameraSchema>;
 
 export const InboxEntrySchema = z.object({
   itemId: z.string().min(1),
@@ -141,7 +141,7 @@ export const PlanDestinationSchema = z.object({
   existingFiles: CountSchema,
   conflicts: CountSchema,
 });
-export type PlanDestination = z.infer<typeof PlanDestinationSchema>;
+export type ApiPlanDestination = z.infer<typeof PlanDestinationSchema>;
 
 export const PlanDaySchema = z.object({
   day: LocalDateSchema,
@@ -204,7 +204,7 @@ export const PlanSchema = z.object({
   approvable: z.boolean(),
   estimatedSeconds: z.number().nonnegative(),
 });
-export type Plan = z.infer<typeof PlanSchema>;
+export type ApiPlan = z.infer<typeof PlanSchema>;
 
 /** POST /api/plans — `dit plan --project …`. Builds a draft plan (dry-run, nothing is written). */
 export const BuildPlanRequestSchema = z.object({
@@ -244,7 +244,7 @@ export const PlanEditSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('include'), refs: ItemRefsSchema }),
   z.object({ op: z.literal('assign-inbox'), refs: ItemRefsSchema, target: InboxTargetSchema }),
 ]);
-export type PlanEdit = z.input<typeof PlanEditSchema>;
+export type ApiPlanEdit = z.input<typeof PlanEditSchema>;
 
 /**
  * PATCH /api/plans/:id — applies edits atomically to a `draft` plan and returns it with a new hash.

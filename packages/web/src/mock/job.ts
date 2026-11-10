@@ -7,7 +7,7 @@ import type {
   Job,
   JobId,
   JobState,
-  Plan,
+  ApiPlan,
   ProgressSnapshot,
 } from '@dit/shared';
 import type { MockDestinationDef, MockSourceDef } from './devices.js';
@@ -64,7 +64,7 @@ export class JobSim {
   constructor(
     readonly jobId: JobId,
     readonly title: string,
-    readonly plan: Plan,
+    readonly plan: ApiPlan,
     private readonly sources: MockSourceDef[],
     private readonly destinations: MockDestinationDef[],
     private readonly now: () => number,
