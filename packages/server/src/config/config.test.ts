@@ -77,8 +77,12 @@ describe('validation', () => {
   });
 
   it('accepts the boundary values', () => {
-    expect(bad({ copy: { ...DEFAULT_CONFIG.copy, blockSizeBytes: 16 * MIB, smallFileParallelism: 2 } })).toBe(true);
-    expect(bad({ copy: { ...DEFAULT_CONFIG.copy, blockSizeBytes: 8 * MIB, smallFileParallelism: 4 } })).toBe(true);
+    expect(
+      bad({ copy: { ...DEFAULT_CONFIG.copy, blockSizeBytes: 16 * MIB, smallFileParallelism: 2 } }),
+    ).toBe(true);
+    expect(
+      bad({ copy: { ...DEFAULT_CONFIG.copy, blockSizeBytes: 8 * MIB, smallFileParallelism: 4 } }),
+    ).toBe(true);
     expect(bad({ health: { reminderDays: 90 } })).toBe(true);
     expect(bad({ health: { reminderDays: 180 } })).toBe(true);
   });
@@ -106,7 +110,10 @@ describe('loadConfig', () => {
   });
 
   it('round-trips a saved config', async () => {
-    const cfg: AppConfig = { ...DEFAULT_CONFIG, safety: { ...DEFAULT_CONFIG.safety, requiredCopies: 3 } };
+    const cfg: AppConfig = {
+      ...DEFAULT_CONFIG,
+      safety: { ...DEFAULT_CONFIG.safety, requiredCopies: 3 },
+    };
     await saveConfig(paths, cfg);
     expect(await loadConfig(paths)).toEqual(cfg);
   });

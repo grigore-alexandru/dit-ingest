@@ -33,7 +33,8 @@ export function resolveAppPaths(
     dataDir = override;
   } else if (platform === 'win32') {
     const appData = env.APPDATA;
-    const base = appData !== undefined && appData !== '' ? appData : p.join(home, 'AppData', 'Roaming');
+    const base =
+      appData !== undefined && appData !== '' ? appData : p.join(home, 'AppData', 'Roaming');
     dataDir = p.join(base, APP_DIR_NAME);
   } else if (platform === 'darwin') {
     dataDir = p.join(home, 'Library', 'Application Support', APP_DIR_NAME);
