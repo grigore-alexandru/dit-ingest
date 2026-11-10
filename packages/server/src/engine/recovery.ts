@@ -2,7 +2,7 @@ import nodePath from 'node:path';
 import type { JobState } from '@dit/shared';
 import type { HashPool } from './hash-pool.js';
 import { guardIo, type IoProvider } from './io.js';
-import { Journal, listJournals, readJournal, recordKey, type RenameInfo } from './journal.js';
+import { Journal, journalPath, listJournals, readJournal, recordKey, type RenameInfo } from './journal.js';
 import { isPartName } from './names.js';
 import type { CommitSink, VerifiedRecord, WriteGuard } from './types.js';
 import { hashFileUncached } from './verify.js';
@@ -48,7 +48,8 @@ export async function recover(opts: {
   journalDir: string;
   io: IoProvider;
   guard: WriteGuard;
-  sink: CommitSink;
+  /** Registry adapter, or one per session (journal) when sessions belong to different plans. */
+  sink: CommitSink | ((sessionId: string) => CommitSink);
   hashes: HashPool;
   /** Currently connected destination roots; nothing outside them is touched. */
   destinationRoots: string[];
@@ -68,6 +69,7 @@ export async function recover(opts: {
     const records = readJournal(path);
     const sessionId = nodePath.basename(path, '.jsonl');
     const journal = new Journal(opts.journalDir, sessionId, opts.guard);
+    const sink = typeof opts.sink === 'function' ? opts.sink(sessionId) : opts.sink;
     try {
       const committed = new Set<string>();
       const renamed = new Map<string, RenameInfo>();
@@ -90,7 +92,7 @@ export async function recover(opts: {
         if (committed.has(key)) continue;
         const last = tries.at(-1);
         if (!last || !inRoots(last.final)) continue;
-        if (await opts.sink.isVerified(last.record.itemId, last.record.destinationId)) continue;
+        if (await sink.isVerified(last.record.itemId, last.record.destinationId)) continue;
         const done = renamed.get(key);
         let info: RenameInfo | undefined = done;
         if (!info) {
@@ -125,7 +127,7 @@ export async function recover(opts: {
         for (const dir of new Set(list.map((l) => nodePath.dirname(l.final))))
           await io.fsyncDir(dir);
         const recs = list.map((l) => l.info.record);
-        await opts.sink.commitBatch(recs);
+        await sink.commitBatch(recs);
         journal.append({
           t: 'committed',
           jobId,
@@ -198,4 +200,21 @@ export async function recover(opts: {
   };
   for (const root of opts.destinationRoots) await walk(root);
   return report;
+}
+
+/** Copies of a session already committed to the registry (from its journal): skipped when the job resumes. */
+export function committedRecords(journalDir: string, sessionId: string): VerifiedRecord[] {
+  const path = journalPath(journalDir, sessionId);
+  if (!listJournals(journalDir).includes(path)) return [];
+  const renamed = new Map<string, VerifiedRecord>();
+  const committed = new Set<string>();
+  for (const r of readJournal(path)) {
+    if (r.t === 'renamed')
+      renamed.set(recordKey(r.record.itemId, r.record.destinationId), r.record);
+    else if (r.t === 'committed') for (const [i, d] of r.keys) committed.add(recordKey(i, d));
+  }
+  return [...committed].flatMap((k) => {
+    const rec = renamed.get(k);
+    return rec === undefined ? [] : [rec];
+  });
 }

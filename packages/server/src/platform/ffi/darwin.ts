@@ -26,6 +26,9 @@ const EEXIST = 17;
 /** `int fcntl(int fd, int cmd, ...)`: variadic, so extra args are passed as (type, value) pairs. */
 type Fcntl = (fd: number, cmd: number, ...typeAndValue: unknown[]) => number;
 type RenamexNp = (from: string, to: string, flags: number) => number;
+interface Fsync {
+  async(fd: number, cb: (err: unknown, res: number) => void): void;
+}
 
 export function createDarwinOs(): NativeOs {
   const errors: string[] = [];
@@ -45,6 +48,7 @@ export function createDarwinOs(): NativeOs {
         .func('int renamex_np(const char *from, const char *to, unsigned int flags)') as RenamexNp,
     errors,
   );
+  const fsync = lazy('fsync', () => libSystem.get().func('int fsync(int fd)') as Fsync, errors);
   const fstorePtr = lazy(
     'fstore_t',
     () =>
@@ -85,6 +89,16 @@ export function createDarwinOs(): NativeOs {
 
     fullFsync(fd: number): void {
       if (fcntl.get()(fd, F_FULLFSYNC) === -1) throw errnoError('fcntl(F_FULLFSYNC)', errno());
+    },
+
+    fsyncNoBarrier(fd: number): Promise<void> {
+      return new Promise((resolve, reject) => {
+        fsync.get().async(fd, (err, res) => {
+          if (err !== null && err !== undefined) reject(err instanceof Error ? err : new Error('fsync failed'));
+          else if (res === -1) reject(errnoError('fsync', errno()));
+          else resolve();
+        });
+      });
     },
 
     renameNoReplace(from: string, to: string): void {

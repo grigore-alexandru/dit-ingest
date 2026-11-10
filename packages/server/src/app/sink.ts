@@ -14,10 +14,20 @@ export class RegistrySink implements CommitSink {
   readonly #catalog: Catalog;
   readonly #committed = new Set<string>();
 
-  constructor(plan: Plan, registryFor: (destinationId: string) => DriveRegistry, catalog: Catalog) {
+  /** `committed`: copies already committed by an earlier run of the same session (resume after a restart). */
+  constructor(
+    plan: Plan,
+    registryFor: (destinationId: string) => DriveRegistry,
+    catalog: Catalog,
+    committed: readonly VerifiedRecord[] = [],
+  ) {
     this.#plan = plan;
     this.#registryFor = registryFor;
     this.#catalog = catalog;
+    for (const r of committed) {
+      this.#committed.add(`${r.itemId}\u0000${r.destinationId}`);
+      this.records.push(r);
+    }
   }
 
   #input(itemId: string, hash: string): FileRecordInput {

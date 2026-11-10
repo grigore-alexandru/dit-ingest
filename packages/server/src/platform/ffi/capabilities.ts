@@ -24,6 +24,11 @@ export interface NativeOs {
   setNoCache(fd: number): void;
   /** Flush the fd's data to stable storage (works on directory fds on darwin). */
   fullFsync(fd: number): void;
+  /**
+   * darwin: plain `fsync(2)` off the main thread — the file's data reaches the device, without the per-file
+   * cache-flush barrier of F_FULLFSYNC (the durable batch issues one F_FULLFSYNC for all its files).
+   */
+  fsyncNoBarrier?: (fd: number) => Promise<void>;
   /** Atomic rename that never replaces an existing target; target exists → DitError NAME_COLLISION. */
   renameNoReplace(from: string, to: string): void;
   hideFile(path: string): void;

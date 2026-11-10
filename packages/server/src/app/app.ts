@@ -64,6 +64,8 @@ import {
   volumeForFolder,
 } from './volumes.js';
 import type { FrozenPlan } from '@dit/shared';
+import { AppPersistence } from './persist.js';
+import { autoResume, restoreAtStartup } from './resume.js';
 
 /** Server event without the per-connection fields (`seq`, `at`), which the WS hub adds. */
 export type AppEvent = ServerEvent extends infer E ? (E extends ServerEvent ? Omit<E, 'seq' | 'at'> : never) : never;
@@ -157,6 +159,7 @@ export class App {
   readonly devices: DeviceService;
   readonly catalog: Catalog;
   readonly state: StateStore;
+  readonly persist: AppPersistence;
   readonly metadata = new MetadataReader();
   readonly plans = new Map<string, PlanEntry>();
   readonly jobs = new Map<string, JobRecord>();
@@ -184,6 +187,7 @@ export class App {
     fs.mkdirSync(this.paths.dataDir, { recursive: true });
     this.state = new StateStore(nodePath.join(this.paths.dataDir, 'state.json'), this.guard);
     folderSources = () => this.state.get().folderSources;
+    this.persist = new AppPersistence(this.paths.dataDir, this.guard);
     this.catalog = Catalog.open({ path: this.paths.catalogDb, guard: this.guard, clock: this.clock });
     const identity = createJsonIdentityStore(nodePath.join(this.paths.dataDir, 'cards.json'), this.guard, (card) => {
       this.catalog.cards.save(card);
@@ -216,6 +220,7 @@ export class App {
     } catch (e) {
       app.logger.warn({ err: (e as Error).message }, 'volume listing failed; continuing with folder sources only');
     }
+    await restoreAtStartup(app);
     return app;
   }
 
@@ -246,9 +251,11 @@ export class App {
       if (type === 'source-inserted') {
         const s = (await this.sources()).find((x) => x.volume.volumeKey === entry.volume.volumeKey);
         if (s) this.emit({ type: 'source.attached', source: s });
+        await autoResume(this);
       } else if (type === 'destination-connected') {
         const d = (await this.destinations()).find((x) => x.volume?.volumeKey === entry.volume.volumeKey);
         if (d) this.emit({ type: 'destination.attached', destination: d });
+        await autoResume(this);
       } else {
         const driveId = entry.drive?.driveId;
         if (driveId !== undefined) this.#closeRegistry(driveId);
@@ -790,6 +797,7 @@ export class App {
       roots: Object.fromEntries(sources.map((s) => [s.volumeKey, s.root])),
     };
     this.plans.set(plan.planId, entry);
+    this.savePlan(entry);
     this.#rememberThumbs(plan);
     return toApiPlan(plan, entry.meta);
   }
@@ -804,6 +812,7 @@ export class App {
       throw new DitError('PLAN_NOT_APPROVABLE', 'Only a draft plan can be edited', { planId: id, state: e.meta.state });
     const edits = body.edits.flatMap((x) => toDomainEdits(x));
     e.plan = applyEdits(e.plan as PlannerPlan, edits);
+    this.savePlan(e);
     return toApiPlan(e.plan, e.meta);
   }
 
@@ -816,8 +825,27 @@ export class App {
       throw new DitError('PLAN_NOT_APPROVABLE', `Plan is ${e.meta.state}`, { planId: id, state: e.meta.state });
     e.plan = freezePlan(e.plan, planHash, this.clock);
     e.meta.state = 'approved';
+    this.savePlan(e);
     this.logger.info({ planId: id, planHash }, 'plan approved');
     return toApiPlan(e.plan, e.meta);
+  }
+
+  /** Plans survive restarts (G9); a failed write is logged, never fatal for the plan in memory. */
+  savePlan(entry: PlanEntry): void {
+    try {
+      this.persist.savePlan(entry);
+    } catch (e) {
+      this.logger.error({ err: (e as Error).message, planId: entry.plan.planId }, 'plan not persisted');
+    }
+  }
+
+  saveJob(r: JobRecord): void {
+    if (r.job.kind !== 'ingest') return;
+    try {
+      this.persist.saveJob(r.job);
+    } catch (e) {
+      this.logger.error({ err: (e as Error).message, jobId: r.job.jobId }, 'job not persisted');
+    }
   }
 
   // ------------------------------------------------------------------------------------------- jobs
@@ -876,6 +904,7 @@ export class App {
     r.model.state = state;
     if (state === 'running' && r.job.startedAt === null) r.job.startedAt = this.now();
     if (['completed', 'failed', 'cancelled'].includes(state)) r.job.endedAt = this.now();
+    this.saveJob(r);
     this.emit({ type: 'job.state', jobId: r.job.jobId, state, previous, reason });
     this.scheduleProgress(r, true);
   }
@@ -885,11 +914,7 @@ export class App {
     if (r.control === null) throw new DitError('INVALID_INPUT', `This job cannot be ${action}d`, { jobId: id });
     if (action === 'pause') await r.control.pause();
     else if (action === 'cancel') await r.control.cancel();
-    else {
-      void r.control.resume().catch((e: unknown) => {
-        this.logger.error({ err: (e as Error).message, jobId: id }, 'resume failed');
-      });
-    }
+    else await r.control.resume(); // resolves once running again; why it cannot resume reaches the caller
     return this.apiJob(id);
   }
 

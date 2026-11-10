@@ -11,5 +11,5 @@ export {
 export { FaultInjectingIo, type Fault, type PathMatch } from './fault-io.js';
 export { HashPool } from './hash-pool.js';
 export { CopyJob, type EngineDeps, type JobSummary } from './job.js';
-export { recover, type RecoveryReport, type InterruptedJob } from './recovery.js';
+export { committedRecords, recover, type RecoveryReport, type InterruptedJob } from './recovery.js';
 export { isPartName, PART_NAME } from './names.js';
