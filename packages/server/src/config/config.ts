@@ -30,7 +30,12 @@ export async function loadConfig(paths: AppPaths): Promise<AppConfig> {
       await saveConfig(paths, cfg);
       return cfg;
     }
-    throw new DitError('READ_ERROR', `Cannot read configuration ${paths.configFile}`, { file: paths.configFile }, { cause: err });
+    throw new DitError(
+      'READ_ERROR',
+      `Cannot read configuration ${paths.configFile}`,
+      { file: paths.configFile },
+      { cause: err },
+    );
   }
 
   let json: unknown;

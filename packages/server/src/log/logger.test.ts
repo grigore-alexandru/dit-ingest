@@ -36,7 +36,9 @@ describe('file logger', () => {
 
     expect(await fs.readdir(paths.logsDir)).toEqual(['dit-2026-10-05.log']);
     const lines = await readLines(nodePath.join(paths.logsDir, 'dit-2026-10-05.log'));
-    expect(lines).toEqual([{ level: 'info', time: '2026-10-05T12:30:15.123Z', files: 3, msg: 'copied' }]);
+    expect(lines).toEqual([
+      { level: 'info', time: '2026-10-05T12:30:15.123Z', files: 3, msg: 'copied' },
+    ]);
   });
 
   it('rotates by UTC day', async () => {
@@ -47,9 +49,16 @@ describe('file logger', () => {
     log.info({}, 'after midnight');
     await log.flush();
 
-    expect((await fs.readdir(paths.logsDir)).sort()).toEqual(['dit-2026-10-05.log', 'dit-2026-10-06.log']);
-    expect((await readLines(nodePath.join(paths.logsDir, 'dit-2026-10-05.log')))[0]?.msg).toBe('before midnight');
-    expect((await readLines(nodePath.join(paths.logsDir, 'dit-2026-10-06.log')))[0]?.msg).toBe('after midnight');
+    expect((await fs.readdir(paths.logsDir)).sort()).toEqual([
+      'dit-2026-10-05.log',
+      'dit-2026-10-06.log',
+    ]);
+    expect((await readLines(nodePath.join(paths.logsDir, 'dit-2026-10-05.log')))[0]?.msg).toBe(
+      'before midnight',
+    );
+    expect((await readLines(nodePath.join(paths.logsDir, 'dit-2026-10-06.log')))[0]?.msg).toBe(
+      'after midnight',
+    );
   });
 
   it('appends to an existing day file across logger instances', async () => {
@@ -65,7 +74,9 @@ describe('file logger', () => {
     log.child({ sessionId: 's1' }).warn({ a: 1 }, 'w');
     log.info({}, 'dropped');
     const lines = await readLines(nodePath.join(paths.logsDir, 'dit-2026-01-02.log'));
-    expect(lines).toEqual([{ level: 'warn', time: '2026-01-02T00:00:00.000Z', sessionId: 's1', a: 1, msg: 'w' }]);
+    expect(lines).toEqual([
+      { level: 'warn', time: '2026-01-02T00:00:00.000Z', sessionId: 's1', a: 1, msg: 'w' },
+    ]);
   });
 });
 
@@ -88,10 +99,21 @@ describe('logDecision', () => {
     const log = createLogger({ paths, clock, destination: 'memory' });
     logDecision(
       log,
-      { kind: 'decision', sessionId: 's1', subject: 'card A', decision: 'skip proxies', reason: 'config', data: { n: 2 } },
+      {
+        kind: 'decision',
+        sessionId: 's1',
+        subject: 'card A',
+        decision: 'skip proxies',
+        reason: 'config',
+        data: { n: 2 },
+      },
       clock,
     );
-    logDecision(log, { kind: 'problem', subject: 'card A', decision: 'retry', reason: 'read error' }, clock);
+    logDecision(
+      log,
+      { kind: 'problem', subject: 'card A', decision: 'retry', reason: 'read error' },
+      clock,
+    );
     const [a, b] = log.memoryRecords?.() ?? [];
     expect(a).toMatchObject({
       level: 'info',

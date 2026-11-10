@@ -32,12 +32,18 @@ afterEach(async () => {
 
 describe('saveConfig atomicity', () => {
   it('a crash between write and rename leaves the original intact and a complete temp file', async () => {
-    const original: AppConfig = { ...DEFAULT_CONFIG, safety: { ...DEFAULT_CONFIG.safety, requiredCopies: 3 } };
+    const original: AppConfig = {
+      ...DEFAULT_CONFIG,
+      safety: { ...DEFAULT_CONFIG.safety, requiredCopies: 3 },
+    };
     await saveConfig(paths, original);
     const before = await fs.readFile(paths.configFile, 'utf8');
 
     crash.armed = true;
-    const updated: AppConfig = { ...DEFAULT_CONFIG, safety: { ...DEFAULT_CONFIG.safety, requiredCopies: 4 } };
+    const updated: AppConfig = {
+      ...DEFAULT_CONFIG,
+      safety: { ...DEFAULT_CONFIG.safety, requiredCopies: 4 },
+    };
     await expect(saveConfig(paths, updated)).rejects.toThrow('simulated crash');
     crash.armed = false;
 
@@ -46,7 +52,9 @@ describe('saveConfig atomicity', () => {
 
     const leftovers = (await fs.readdir(tmp)).filter((n) => n.endsWith('.tmp'));
     expect(leftovers).toHaveLength(1);
-    const tmpContent: unknown = JSON.parse(await fs.readFile(nodePath.join(tmp, leftovers[0] ?? ''), 'utf8'));
+    const tmpContent: unknown = JSON.parse(
+      await fs.readFile(nodePath.join(tmp, leftovers[0] ?? ''), 'utf8'),
+    );
     expect(tmpContent).toEqual(updated);
   });
 });
