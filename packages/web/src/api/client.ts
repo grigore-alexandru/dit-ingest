@@ -26,7 +26,7 @@ import {
   type ScanRequest,
   type ScanResponse,
   type ServerEvent,
-  type SessionReport,
+  type ApiSessionReport,
   type SourcesResponse,
   type StatusResponse,
   type SyncProposal,
@@ -59,7 +59,7 @@ export interface ApiClient {
   proposeSync(body: SyncRequest): Promise<SyncProposal>;
   approveSync(proposalId: string, body: ApproveSyncRequest): Promise<Job>;
   listReports(projectId?: string): Promise<ReportsResponse>;
-  getReport(sessionId: string): Promise<SessionReport>;
+  getReport(sessionId: string): Promise<ApiSessionReport>;
   getHistory(query: HistoryQuery): Promise<HistoryResponse>;
   getRegistryCards(): Promise<CardsResponse>;
   getRegistryDrives(): Promise<DrivesResponse>;
@@ -166,7 +166,7 @@ export class HttpApiClient implements ApiClient {
   proposeSync = (body: SyncRequest) => this.call<SyncProposal>('proposeSync', { body });
   approveSync = (id: string, body: ApproveSyncRequest) => this.call<Job>('approveSync', { params: { id }, body });
   listReports = (projectId?: string) => this.call<ReportsResponse>('listReports', { query: { projectId } });
-  getReport = (id: string) => this.call<SessionReport>('getReport', { params: { id } });
+  getReport = (id: string) => this.call<ApiSessionReport>('getReport', { params: { id } });
   getHistory = (query: HistoryQuery) =>
     this.call<HistoryResponse>('getHistory', { query: { q: query.q, limit: query.limit, cursor: query.cursor } });
   getRegistryCards = () => this.call<CardsResponse>('getRegistryCards');

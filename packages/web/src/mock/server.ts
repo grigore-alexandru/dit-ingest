@@ -29,7 +29,7 @@ import type {
   ScanRequest,
   ScanResponse,
   ServerEvent,
-  SessionReport,
+  ApiSessionReport,
   SourcesResponse,
   StatusResponse,
   SyncProposal,
@@ -402,7 +402,7 @@ export class MockEngine implements ApiClient, EventStream {
   listReports = (projectId?: string) =>
     this.respond<ReportsResponse>(() => ({ reports: mockReports().filter((r) => !projectId || r.projectId === projectId) }));
   getReport = (sessionId: string) =>
-    this.respond<SessionReport>(() => {
+    this.respond<ApiSessionReport>(() => {
       const r = mockReports().find((x) => x.sessionId === sessionId) ?? this.notFound('Report');
       return mockReportDetail(r);
     });

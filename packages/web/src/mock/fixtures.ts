@@ -7,7 +7,7 @@ import type {
   ProjectId,
   ReportSummary,
   SessionId,
-  SessionReport,
+  ApiSessionReport,
   SyncProposal,
   Template,
   TemplateNode,
@@ -123,7 +123,7 @@ export function mockReports(): ReportSummary[] {
   ];
 }
 
-export function mockReportDetail(summary: ReportSummary): SessionReport {
+export function mockReportDetail(summary: ReportSummary): ApiSessionReport {
   const errors = summary.outcome === 'errors' ? 2 : 0;
   const excludedProxy = Math.round(summary.files * 0.08);
   const copied = summary.files - errors;

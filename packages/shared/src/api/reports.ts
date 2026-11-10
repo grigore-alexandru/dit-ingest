@@ -90,7 +90,7 @@ export const SessionReportSchema = ReportSummarySchema.extend({
   /** Relative URLs of the rendered files (served with the same bearer auth). */
   files: z.object({ html: z.string().nullable(), pdf: z.string().nullable(), json: z.string().nullable() }),
 });
-export type SessionReport = z.infer<typeof SessionReportSchema>;
+export type ApiSessionReport = z.infer<typeof SessionReportSchema>;
 
 /** GET /api/history?q=&limit=&cursor= — searchable session history (q matches project, card, drive, file name). */
 export const HistoryQuerySchema = z.object({
