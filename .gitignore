@@ -26,3 +26,7 @@ Thumbs.db
 .env
 *.log
 .worktrees/
+
+# agent workspaces
+.superpowers/
+.claude/worktrees/
