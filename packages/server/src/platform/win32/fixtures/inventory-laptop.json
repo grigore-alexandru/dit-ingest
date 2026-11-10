@@ -1,0 +1,40 @@
+{
+  "_comment": "Illustrative (research docs/research/drive-apis.md §3: field names/types from Microsoft docs, values made up). Replace with a CI capture.",
+  "volumes": [
+    { "path": "\\\\?\\Volume{11111111-0000-0000-0000-000000000001}\\", "driveLetter": "C", "label": "Windows", "fileSystem": "NTFS", "driveType": 3, "size": 510770802688, "sizeRemaining": 120000000000, "serialNumber": 3029336114 },
+    { "path": "\\\\?\\Volume{11111111-0000-0000-0000-000000000002}\\", "driveLetter": null, "label": "Recovery", "fileSystem": "NTFS", "driveType": 3, "size": 1048571904, "sizeRemaining": 500000000, "serialNumber": 1234 },
+    { "path": "\\\\?\\Volume{3f2504e0-4f89-11d3-9a0c-0305e82c3301}\\", "driveLetter": "E", "label": "EOS_DIGITAL", "fileSystem": "exFAT", "driveType": 2, "size": 127831113728, "sizeRemaining": 98114551808, "serialNumber": 1794286139 },
+    { "path": "\\\\?\\Volume{22222222-0000-0000-0000-000000000003}\\", "driveLetter": "F", "label": "T7 Alex", "fileSystem": "exFAT", "driveType": 3, "size": 2000333438976, "sizeRemaining": 472108892160, "serialNumber": 287454020 },
+    { "path": "\\\\?\\Volume{22222222-0000-0000-0000-000000000004}\\", "driveLetter": "G", "label": "Archive", "fileSystem": "NTFS", "driveType": 3, "size": 4000785100800, "sizeRemaining": 1000000000000, "serialNumber": 2882400001 },
+    { "path": "\\\\?\\Volume{22222222-0000-0000-0000-000000000005}\\", "driveLetter": "H", "label": "DITTEST", "fileSystem": "FAT32", "driveType": 3, "size": 66059776, "sizeRemaining": 66058752, "serialNumber": 1772952604 },
+    { "path": "\\\\?\\Volume{22222222-0000-0000-0000-000000000006}\\", "driveLetter": "I", "label": "", "fileSystem": "", "driveType": 2, "size": 0, "sizeRemaining": 0, "serialNumber": null },
+    { "path": "\\\\?\\Volume{22222222-0000-0000-0000-000000000007}\\", "driveLetter": null, "label": "Media", "fileSystem": "NTFS", "driveType": 3, "size": 1000000000, "sizeRemaining": 900000000, "serialNumber": 99 }
+  ],
+  "partitions": [
+    { "diskNumber": 0, "partitionNumber": 3, "accessPaths": ["C:\\", "\\\\?\\Volume{11111111-0000-0000-0000-000000000001}\\"], "isSystem": false, "isBoot": true, "isReadOnly": false },
+    { "diskNumber": 0, "partitionNumber": 4, "accessPaths": ["\\\\?\\Volume{11111111-0000-0000-0000-000000000002}\\"], "isSystem": false, "isBoot": false, "isReadOnly": false },
+    { "diskNumber": 3, "partitionNumber": 1, "accessPaths": ["E:\\", "\\\\?\\Volume{3F2504E0-4F89-11D3-9A0C-0305E82C3301}\\"], "isSystem": false, "isBoot": false, "isReadOnly": false },
+    { "diskNumber": 4, "partitionNumber": 1, "accessPaths": ["F:\\", "\\\\?\\Volume{22222222-0000-0000-0000-000000000003}\\"], "isSystem": false, "isBoot": false, "isReadOnly": false },
+    { "diskNumber": 5, "partitionNumber": 1, "accessPaths": ["G:\\", "\\\\?\\Volume{22222222-0000-0000-0000-000000000004}\\"], "isSystem": false, "isBoot": false, "isReadOnly": true },
+    { "diskNumber": 6, "partitionNumber": 1, "accessPaths": ["H:\\", "\\\\?\\Volume{22222222-0000-0000-0000-000000000005}\\"], "isSystem": false, "isBoot": false, "isReadOnly": false },
+    { "diskNumber": 4, "partitionNumber": 2, "accessPaths": ["D:\\Mounts\\Media\\", "\\\\?\\Volume{22222222-0000-0000-0000-000000000007}\\"], "isSystem": false, "isBoot": false, "isReadOnly": false }
+  ],
+  "disks": [
+    { "number": 0, "busType": 17, "friendlyName": "Samsung SSD 980", "uniqueId": "eui.0025385B11223344", "isSystem": true, "isBoot": true, "isReadOnly": false, "size": 512110190592, "operationalStatus": [53264] },
+    { "number": 3, "busType": 7, "friendlyName": "Generic- SD/MMC", "uniqueId": "USBSTOR\\DISK&VEN_GENERIC-&PROD_SD/MMC\\0001", "isSystem": false, "isBoot": false, "isReadOnly": false, "size": 127865454592, "operationalStatus": [53264] },
+    { "number": 4, "busType": "USB", "friendlyName": "Samsung PSSD T7 Shield", "uniqueId": "T7SERIAL0001", "isSystem": false, "isBoot": false, "isReadOnly": false, "size": 2000398934016, "operationalStatus": ["Online"] },
+    { "number": 5, "busType": 7, "friendlyName": "WD Elements", "uniqueId": "", "isSystem": false, "isBoot": false, "isReadOnly": false, "size": 4000787030016, "operationalStatus": 53264 },
+    { "number": 6, "busType": 15, "friendlyName": "Msft Virtual Disk", "uniqueId": "VHD0001", "isSystem": false, "isBoot": false, "isReadOnly": false, "size": 67108864, "operationalStatus": [53264] },
+    { "number": 7, "busType": 7, "friendlyName": "Generic- CF", "uniqueId": "EMPTYSLOT", "isSystem": false, "isBoot": false, "isReadOnly": false, "size": 0, "operationalStatus": [53266] }
+  ],
+  "physicalDisks": [
+    { "deviceId": "0", "mediaType": 4, "busType": 17, "spindleSpeed": 0 },
+    { "deviceId": "3", "mediaType": 0, "busType": 7, "spindleSpeed": 0 },
+    { "deviceId": "4", "mediaType": "SSD", "busType": 7, "spindleSpeed": 0 },
+    { "deviceId": "5", "mediaType": 0, "busType": 7, "spindleSpeed": 5400 },
+    { "deviceId": "6", "mediaType": 0, "busType": 15, "spindleSpeed": 0 }
+  ],
+  "networkDrives": [
+    { "deviceId": "Z:", "providerName": "\\\\nas01\\footage", "volumeName": "footage", "fileSystem": "NTFS", "size": 8000000000000, "freeSpace": 3000000000000 }
+  ]
+}
