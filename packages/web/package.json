@@ -5,17 +5,24 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "dev:mock": "VITE_MOCK=1 vite",
+    "build:mock": "VITE_MOCK=1 vite build --outDir dist/mock"
   },
   "dependencies": {
     "@dit/shared": "workspace:*",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "5.2.0",
+    "jsdom": "29.1.1",
     "vite": "7.3.8"
   }
 }
