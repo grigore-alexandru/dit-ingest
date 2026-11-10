@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Bootable</key>
+    <false/>
+    <key>BusProtocol</key>
+    <string>USB</string>
+    <key>CanBeMadeBootable</key>
+    <false/>
+    <key>CanBeMadeBootableRequiresDestroy</key>
+    <false/>
+    <key>Content</key>
+    <string>Apple_HFS</string>
+    <key>DeviceBlockSize</key>
+    <integer>512</integer>
+    <key>DeviceIdentifier</key>
+    <string>disk8s2</string>
+    <key>DeviceNode</key>
+    <string>/dev/disk8s2</string>
+    <key>DeviceTreePath</key>
+    <string>IODeviceTree:/arm-io@10F00000/usb-drd0@2280000/usb-drd0-port-ss@00200000</string>
+    <key>Ejectable</key>
+    <true/>
+    <key>EjectableMediaAutomaticUnderSoftwareControl</key>
+    <false/>
+    <key>EjectableOnly</key>
+    <false/>
+    <key>FilesystemName</key>
+    <string>Mac OS Extended (Journaled)</string>
+    <key>FilesystemType</key>
+    <string>hfs</string>
+    <key>FilesystemUserVisibleName</key>
+    <string>Mac OS Extended (Journaled)</string>
+    <key>FreeSpace</key>
+    <integer>472108892160</integer>
+    <key>GlobalPermissionsEnabled</key>
+    <false/>
+    <key>IOKitSize</key>
+    <integer>2000396321280</integer>
+    <key>IORegistryEntryName</key>
+    <string>Untitled 1</string>
+    <key>Internal</key>
+    <false/>
+    <key>MediaName</key>
+    <string/>
+    <key>MediaType</key>
+    <string>Generic</string>
+    <key>MountPoint</key>
+    <string>/Volumes/Archive HDD</string>
+    <key>OSInternalMedia</key>
+    <false/>
+    <key>ParentWholeDisk</key>
+    <string>disk8</string>
+    <key>PartitionMapPartition</key>
+    <true/>
+    <key>PartitionMapPartitionOffset</key>
+    <integer>1048576</integer>
+    <key>RAIDMaster</key>
+    <false/>
+    <key>RAIDSlice</key>
+    <false/>
+    <key>Removable</key>
+    <false/>
+    <key>RemovableMedia</key>
+    <false/>
+    <key>RemovableMediaOrExternalDevice</key>
+    <true/>
+    <key>SMARTStatus</key>
+    <string>Not Supported</string>
+    <key>Size</key>
+    <integer>2000396321280</integer>
+    <key>SolidState</key>
+    <false/>
+    <key>SupportsGlobalPermissionsDisable</key>
+    <false/>
+    <key>SystemImage</key>
+    <false/>
+    <key>TotalSize</key>
+    <integer>2000333438976</integer>
+    <key>VolumeAllocationBlockSize</key>
+    <integer>512</integer>
+    <key>VolumeName</key>
+    <string>Archive HDD</string>
+    <key>VolumeSize</key>
+    <integer>2000333438976</integer>
+    <key>VolumeUUID</key>
+    <string>5B1C7E2A-9D3F-3A4B-8C6D-1E2F3A4B5C6D</string>
+    <key>WholeDisk</key>
+    <false/>
+    <key>Writable</key>
+    <false/>
+    <key>WritableMedia</key>
+    <true/>
+    <key>WritableVolume</key>
+    <false/>
+    <key>DiskUUID</key>
+    <string>1A2B3C4D-5E6F-4A7B-8C9D-0E1F2A3B4C5D</string>
+  </dict>
+</plist>
