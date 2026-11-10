@@ -18,7 +18,9 @@
     "@dit/shared": "workspace:*",
     "exiftool-vendored": "39.2.0",
     "fast-xml-parser": "5.2.5",
+    "koffi": "3.3.7",
     "pino": "9.14.0",
+    "xxhash-addon": "2.1.0",
     "zod": "3.25.76"
   }
 }
