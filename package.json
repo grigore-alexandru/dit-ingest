@@ -26,5 +26,10 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
     "vitest": "3.2.7"
+  },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "better-sqlite3"
+    ]
   }
 }
