@@ -81,7 +81,7 @@ describe('buildReport accounting and status', () => {
     const r = buildReport({ ...base, files: base.files.slice(0, 5) });
     expect(r.accounting.closes).toBe(false);
     expect(r.status).toBe('red');
-    expect(r.statusReasons[0]).toContain('nu se închide');
+    expect(r.statusReasons[0]).toContain('does not close');
   });
 
   it('red on failed/unreadable files and failed verification; yellow on retries/problems/skips', () => {
@@ -121,15 +121,15 @@ describe('narrative', () => {
     expect(buildReport(input()).narrative).toEqual([]);
     const events = [
       { kind: 'repair' as const, subject: 'IMG_9.ARW', decision: 'recopiat', reason: 'hash diferit', atUtc: '2026-11-05T14:20:00.000Z' },
-      { kind: 'decision' as const, subject: 'Day cut', decision: 'tăiere la 04:00', reason: 'regula implicită', atUtc: '2026-11-05T14:04:00.000Z' },
+      { kind: 'decision' as const, subject: 'Day cut', decision: 'cut at 04:00', reason: 'default rule', atUtc: '2026-11-05T14:04:00.000Z' },
     ];
     const r = buildReport(input({ events }));
     expect(r.narrative.map((p) => p.kind)).toEqual(['decision', 'repair']);
-    expect(r.narrative[0]?.text).toContain('Day cut: tăiere la 04:00');
-    expect(r.narrative[0]?.text).toContain('regula implicită');
+    expect(r.narrative[0]?.text).toContain('Day cut: cut at 04:00');
+    expect(r.narrative[0]?.text).toContain('default rule');
     // every word-ish token in the narrative traces back to an event field or fixed template words
     const allowed = new Set(
-      [...events.flatMap((e) => [e.subject, e.decision, e.reason, e.atUtc].join(' ').split(/[^\p{L}\p{N}.-]+/u)), 'Decizie', 'Reparație', 'Motiv', ''],
+      [...events.flatMap((e) => [e.subject, e.decision, e.reason, e.atUtc].join(' ').split(/[^\p{L}\p{N}.-]+/u)), 'Decision', 'Repair', 'Reason', ''],
     );
     for (const p of r.narrative) {
       for (const tok of p.text.split(/[^\p{L}\p{N}.-]+/u)) expect(allowed.has(tok.replace(/\.$/, ''))).toBe(true);
@@ -141,7 +141,7 @@ describe('renderHtml', () => {
   it('contains every section, escapes content, and has no external assets', () => {
     const r = buildReport(input({ events: [{ kind: 'problem', subject: '<b>x</b>', decision: 'd', reason: 'r', atUtc: '2026-11-05T14:10:00.000Z' }] }));
     const html = renderHtml(r);
-    for (const h of ['Surse', 'Destinații', 'Rezumat', 'Contabilitatea cardului', 'Corecții de timp', 'Integritate', 'Timpi', 'Narațiune']) {
+    for (const h of ['Sources', 'Destinations', 'Summary', 'Card accounting', 'Time corrections', 'Integrity', 'Timings', 'Narrative']) {
       expect(html).toContain(`<h2>${h}`);
     }
     for (const needle of ['A001', 'SN123', 'Sony MRW-G2', 'SSD-Shuttle', 'exFAT', 'xxh128', '0001_A001_2026-11-05_140309Z.mhl', 'post-copy', 'cold', 'A7S3-1', '-02:00:00', 'proxy SUB', '200.0 MB/s']) {
@@ -155,14 +155,14 @@ describe('renderHtml', () => {
     const base = input();
     const html = renderHtml(buildReport({ ...base, files: base.files.slice(1) }));
     expect(html).toContain('class="status red"');
-    expect(html).toContain('ROȘU');
-    expect(html).toContain('SUMA NU SE ÎNCHIDE');
+    expect(html).toContain('RED');
+    expect(html).toContain('THE SUM DOES NOT CLOSE');
   });
 
   it('includes Claude narrative once attached', () => {
-    const html = renderHtml({ ...buildReport(input()), claudeNarrative: 'Totul a mers bine.' });
-    expect(html).toContain('Narațiunea lui Claude');
-    expect(html).toContain('Totul a mers bine.');
+    const html = renderHtml({ ...buildReport(input()), claudeNarrative: 'All went well.' });
+    expect(html).toContain("Claude's narrative");
+    expect(html).toContain('All went well.');
   });
 });
 
@@ -219,7 +219,7 @@ describe('store', () => {
     const b = buildReport(
       input({
         session: { ...input().session, sessionId: 'S2', projectName: 'Nunta', startedAtUtc: '2026-11-06T08:00:00.000Z', finishedAtUtc: '2026-11-06T09:00:00.000Z' },
-        events: [{ kind: 'decision', subject: 'camera', decision: 'ora corectată', reason: 'ceas greșit', atUtc: '2026-11-06T08:10:00.000Z' }],
+        events: [{ kind: 'decision', subject: 'camera', decision: 'time corrected', reason: 'wrong clock', atUtc: '2026-11-06T08:10:00.000Z' }],
       }),
     );
     await writeReport(root, a, g);
@@ -227,7 +227,7 @@ describe('store', () => {
     expect((await listReports(root)).map((l) => l.report.session.sessionId)).toEqual(['S2', 'S-Brașov']);
     expect((await searchHistory(root, 'tantar RESUSITA')).map((l) => l.report.session.sessionId)).toEqual([]);
     expect((await searchHistory(root, 'tantar reusita')).map((l) => l.report.session.sessionId)).toEqual(['S-Brașov']);
-    expect((await searchHistory(root, 'ceas gresit')).map((l) => l.report.session.sessionId)).toEqual(['S2']);
+    expect((await searchHistory(root, 'wrong clock')).map((l) => l.report.session.sessionId)).toEqual(['S2']);
     expect(await searchHistory(root, 'SN123 nunta')).toHaveLength(1);
     expect(await searchHistory(root, '')).toHaveLength(2);
     expect(await listReports(nodePath.join(root, 'none'))).toEqual([]);
@@ -236,9 +236,9 @@ describe('store', () => {
   it('attachNarrative rewrites all three files with the text', async () => {
     const g = guard([]);
     await writeReport(root, buildReport(input()), g);
-    const out = await attachNarrative(reportsDir(root), 'S-Brașov', 'Rezumat de la Claude.', g);
-    expect((JSON.parse(await fs.readFile(out.json, 'utf8')) as SessionReport).claudeNarrative).toBe('Rezumat de la Claude.');
-    expect(await fs.readFile(out.html, 'utf8')).toContain('Rezumat de la Claude.');
+    const out = await attachNarrative(reportsDir(root), 'S-Brașov', 'Summary from Claude.', g);
+    expect((JSON.parse(await fs.readFile(out.json, 'utf8')) as SessionReport).claudeNarrative).toBe('Summary from Claude.');
+    expect(await fs.readFile(out.html, 'utf8')).toContain('Summary from Claude.');
     await expect(attachNarrative(reportsDir(root), 'nope', 'x', g)).rejects.toSatisfy((e) => isDitError(e, 'NOT_FOUND'));
   });
 });

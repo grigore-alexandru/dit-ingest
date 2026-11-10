@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Logger } from '../log/index.js';
-import { createNotifier, RecordingNotifier } from './index.js';
+import { createNotifier, RecordingNotifier, windowsToastScript } from './index.js';
 
 function logger(): Logger & { warns: unknown[] } {
   const warns: unknown[] = [];
@@ -41,13 +41,28 @@ describe('createNotifier', () => {
     expect(log.warns).toHaveLength(1);
   });
 
-  it('Windows: uses the toast function; failure is logged not thrown', async () => {
-    const toast = vi.fn().mockRejectedValue(new Error('no snore'));
+  it('Windows: runs powershell with an encoded script containing escaped title/body', async () => {
+    const calls: [string, string[]][] = [];
+    const n = createNotifier({ logger: logger(), platform: 'win32', exec: (f, a) => (calls.push([f, a]), Promise.resolve()) });
+    await n.notify({ title: 'Say "hi" $env:X', body: 'a`b <c> & d', kind: 'safe-to-format' });
+    const [file, args] = calls[0] ?? ['', []];
+    expect(file).toBe('powershell.exe');
+    expect(args.slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-EncodedCommand']);
+    const script = Buffer.from(args[3] ?? '', 'base64').toString('utf16le');
+    expect(script).toContain('Say `"hi`" `$env:X');
+    expect(script).toContain('a``b &lt;c&gt; &amp; d');
+    expect(script).not.toMatch(/[^`]\$env/);
+    expect(script).toContain('ToastNotificationManager');
+    expect(script).toContain('WindowsPowerShell\\v1.0\\powershell.exe');
+    expect(script).toContain('[System.Media.SystemSounds]::Asterisk.Play()');
+  });
+
+  it('Windows: exec failure is logged, not thrown; error kind uses Hand sound', async () => {
     const log = logger();
-    const n = createNotifier({ logger: log, platform: 'win32', windowsToast: toast });
-    await expect(n.notify({ title: 't', body: 'b', kind: 'safe-to-format' })).resolves.toBeUndefined();
-    expect(toast).toHaveBeenCalledOnce();
+    const n = createNotifier({ logger: log, platform: 'win32', exec: () => Promise.reject(new Error('no powershell')) });
+    await expect(n.notify({ title: 't', body: 'b', kind: 'error' })).resolves.toBeUndefined();
     expect(log.warns).toHaveLength(1);
+    expect(windowsToastScript({ title: 't', body: 'b', kind: 'error' })).toContain('SystemSounds]::Hand');
   });
 
   it('other platforms are a logged no-op', async () => {

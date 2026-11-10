@@ -9,9 +9,9 @@ import type {
 } from '@dit/shared';
 
 const KIND_LABEL: Record<ReportDecisionEvent['kind'], string> = {
-  decision: 'Decizie',
-  problem: 'Problemă',
-  repair: 'Reparație',
+  decision: 'Decision',
+  problem: 'Problem',
+  repair: 'Repair',
 };
 
 /**
@@ -23,7 +23,7 @@ export function buildNarrative(events: readonly ReportDecisionEvent[]): ReportNa
     .sort((a, b) => a.atUtc.localeCompare(b.atUtc))
     .map((e) => ({
       kind: e.kind,
-      text: `${KIND_LABEL[e.kind]} (${e.atUtc}) – ${e.subject}: ${e.decision}. Motiv: ${e.reason}.`,
+      text: `${KIND_LABEL[e.kind]} (${e.atUtc}) – ${e.subject}: ${e.decision}. Reason: ${e.reason}.`,
     }));
 }
 
@@ -70,20 +70,20 @@ export function buildReport(input: ReportInput): SessionReport {
   };
 
   if (!accounting.closes) {
-    raise('red', `Contabilitatea nu se închide: total ${String(total)} ≠ suma ${String(sum)}.`);
+    raise('red', `Card accounting does not close: total ${String(total)} ≠ sum ${String(sum)}.`);
   }
-  if (rows.failed.count > 0) raise('red', `${String(rows.failed.count)} fișiere eșuate.`);
-  if (rows.unreadable.count > 0) raise('red', `${String(rows.unreadable.count)} fișiere ilizibile.`);
+  if (rows.failed.count > 0) raise('red', `${String(rows.failed.count)} files failed.`);
+  if (rows.unreadable.count > 0) raise('red', `${String(rows.unreadable.count)} files unreadable.`);
   for (const v of input.integrity.verifications) {
-    if (v.result === 'fail') raise('red', `Verificarea „${v.level}” a eșuat (${String(v.filesFailed)} fișiere).`);
+    if (v.result === 'fail') raise('red', `Verification "${v.level}" failed (${String(v.filesFailed)} files).`);
   }
-  if (input.integrity.verifications.length === 0) raise('yellow', 'Nicio verificare înregistrată.');
+  if (input.integrity.verifications.length === 0) raise('yellow', 'No verification recorded.');
   for (const v of input.integrity.verifications) {
-    if (v.result === 'skipped') raise('yellow', `Verificarea „${v.level}” a fost sărită.`);
+    if (v.result === 'skipped') raise('yellow', `Verification "${v.level}" was skipped.`);
   }
-  if (input.retries.length > 0) raise('yellow', `${String(input.retries.length)} fișiere reîncercate.`);
+  if (input.retries.length > 0) raise('yellow', `${String(input.retries.length)} files retried.`);
   const problems = input.events.filter((e) => e.kind === 'problem').length;
-  if (problems > 0) raise('yellow', `${String(problems)} probleme înregistrate în jurnal.`);
+  if (problems > 0) raise('yellow', `${String(problems)} problems recorded in the log.`);
 
   const drives = new Map(input.destinations.map((d) => [d.id, d.drive]));
   const durationMs = Math.max(0, Date.parse(input.session.finishedAtUtc) - Date.parse(input.session.startedAtUtc));
@@ -109,10 +109,10 @@ export function buildReport(input: ReportInput): SessionReport {
     },
     exclusions: input.files
       .filter((f) => f.status === 'excluded')
-      .map((f) => ({ path: f.path, reason: f.reason ?? '(fără motiv înregistrat)' })),
+      .map((f) => ({ path: f.path, reason: f.reason ?? '(no reason recorded)' })),
     problemFiles: input.files
       .filter((f): f is typeof f & { status: 'failed' | 'unreadable' } => f.status === 'failed' || f.status === 'unreadable')
-      .map((f) => ({ path: f.path, status: f.status, reason: f.reason ?? '(fără motiv înregistrat)' })),
+      .map((f) => ({ path: f.path, status: f.status, reason: f.reason ?? '(no reason recorded)' })),
     retries: input.retries,
     accounting,
     timeCorrections: input.timeCorrections,

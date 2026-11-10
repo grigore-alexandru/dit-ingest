@@ -44,10 +44,10 @@ export function renderHtml(report: SessionReport): string {
     : '';
   const s = report.session;
   return `<!doctype html>
-<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Raport DIT – ${esc(s.projectName)} – ${esc(s.sessionId)}</title><style>${CSS}</style></head>
-<body><header><h1>Raport sesiune DIT Ingest</h1>
-<p class="meta">Proiect: ${esc(s.projectName)} · Sesiune: ${esc(s.sessionId)}</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DIT report – ${esc(s.projectName)} – ${esc(s.sessionId)}</title><style>${CSS}</style></head>
+<body><header><h1>DIT Ingest session report</h1>
+<p class="meta">Project: ${esc(s.projectName)} · Session: ${esc(s.sessionId)}</p>
 <p><span class="status ${report.status}">${STATUS_LABEL[report.status]}</span></p>${reasons}</header>
 ${parts.join('\n')}
 </body></html>
@@ -84,8 +84,8 @@ function getPdfMake(): PdfMakeLike {
 export async function renderPdf(report: SessionReport): Promise<Buffer> {
   const accent = '#0b57d0';
   const content: unknown[] = [
-    { text: 'Raport sesiune DIT Ingest', style: 'h1' },
-    { text: `Proiect: ${report.session.projectName} · Sesiune: ${report.session.sessionId}`, color: '#666' },
+    { text: 'DIT Ingest session report', style: 'h1' },
+    { text: `Project: ${report.session.projectName} · Session: ${report.session.sessionId}`, color: '#666' },
     {
       text: STATUS_LABEL[report.status],
       bold: true,
@@ -115,7 +115,7 @@ export async function renderPdf(report: SessionReport): Promise<Buffer> {
     }
   }
   const doc = getPdfMake().createPdf({
-    info: { title: `Raport DIT ${report.session.sessionId}` },
+    info: { title: `DIT report ${report.session.sessionId}` },
     defaultStyle: { font: 'Roboto', fontSize: 10 },
     pageMargins: [40, 40, 40, 40],
     styles: {
