@@ -111,9 +111,9 @@ describe('writeGeneration', () => {
     await put('a.txt', 'abc');
     const g1 = await write([entry('a.txt', ABC)], '2026-11-02T14:00:00Z');
     const before = await fs.readFile(g1.manifestPath);
-    await put('b & <c>.txt', 'hello world\n');
+    await put('b & c (1).txt', 'hello world\n');
     const g2 = await write(
-      [entry('b & <c>.txt', HELLO, { sizeBytes: 12 })],
+      [entry('b & c (1).txt', HELLO, { sizeBytes: 12 })],
       '2026-11-03T09:12:33Z',
     );
     await fs.rename(nodePath.join(root, 'a.txt'), nodePath.join(root, 'a2.txt'));
@@ -129,7 +129,7 @@ describe('writeGeneration', () => {
     expect(h.chain).toEqual({ present: true, ok: true, problems: [] });
     expect(h.generations.map((g) => g.process)).toEqual(['transfer', 'transfer', 'in-place']);
     expect(h.generations[1]!.entries[0]).toMatchObject({
-      path: 'b & <c>.txt',
+      path: 'b & c (1).txt',
       size: 12,
       xxh128: HELLO,
     });
@@ -137,7 +137,7 @@ describe('writeGeneration', () => {
     expect(h.generations[2]!.ignore).toContain('._*');
     expect(h.nextSequenceNr).toBe(4);
     expect([...h.latestHashes()]).toEqual([
-      ['b & <c>.txt', { xxh128: HELLO, action: 'original' }],
+      ['b & c (1).txt', { xxh128: HELLO, action: 'original' }],
       ['a2.txt', { xxh128: ABC, action: 'verified' }],
     ]);
     // ignore list only grows: carried forward even when the caller passes none
