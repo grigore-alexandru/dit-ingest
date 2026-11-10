@@ -12,7 +12,7 @@ import { useEngine, useEngineStore, type LiveJob } from '../state/engine.js';
 /** Default job: the most recently created active job, else the most recent one. */
 export function pickJob(jobs: Readonly<Record<string, LiveJob>>, createdAt: ReadonlyMap<string, string>): LiveJob | null {
   const list = Object.values(jobs);
-  const active = list.filter((j) => j.snapshot.state === 'running' || j.snapshot.state === 'paused');
+  const active = list.filter((j) => ['running', 'paused', 'interrupted'].includes(j.snapshot.state));
   const pool = active.length ? active : list;
   const created = (j: LiveJob) => createdAt.get(j.snapshot.jobId) ?? '';
   return [...pool].sort((a, b) => created(b).localeCompare(created(a)))[0] ?? null;

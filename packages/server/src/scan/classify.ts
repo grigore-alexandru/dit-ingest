@@ -30,7 +30,14 @@ export const VIDEO_EXTS: ReadonlySet<string> = new Set([
 ]);
 export const AUDIO_EXTS: ReadonlySet<string> = new Set(['wav', 'mp3']);
 
-const JUNK_NAMES: ReadonlySet<string> = new Set(['.ds_store', 'thumbs.db']);
+const JUNK_NAMES: ReadonlySet<string> = new Set([
+  '.ds_store',
+  'thumbs.db',
+  // macOS Spotlight markers written onto removable media
+  '.metadata_never_index',
+  '.metadata_never_index_unless_rootfs',
+  '.metadata_direct_scope_only',
+]);
 const PROXY_EXTS: ReadonlySet<string> = new Set(['lrv', 'lrf']);
 const THUMBNAIL_EXTS: ReadonlySet<string> = new Set(['thm']);
 /** Folders that only hold camera-generated thumbnails (Sony XAVC THMBNL, AVCHD AVCHDTN). */

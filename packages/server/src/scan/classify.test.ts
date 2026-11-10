@@ -56,6 +56,7 @@ const CASES: Record<string, Expect> = {
   // Junk
   '._DSC00001.ARW': ['other', 'junk', 'junk'],
   'DCIM/.DS_Store': ['other', 'junk', 'junk'],
+  '.metadata_never_index': ['other', 'junk', 'junk'],
   'DCIM/Thumbs.db': ['other', 'junk', 'junk'],
   // Unknown → Other, copied
   'MISC/version.txt': ['other', 'primary'],

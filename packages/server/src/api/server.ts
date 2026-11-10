@@ -293,7 +293,7 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
     };
     send({ type: 'hello', serverVersion: app.version, protocol: 1 });
     for (const r of app.jobs.values()) {
-      if (r.job.state === 'running' || r.job.state === 'paused')
+      if (r.job.state === 'running' || r.job.state === 'paused' || r.job.state === 'interrupted')
         send({ type: 'job.progress', snapshot: r.model.snapshot(true, app.clock.nowMs()) });
     }
     const listener = (e: AppEvent): void => {

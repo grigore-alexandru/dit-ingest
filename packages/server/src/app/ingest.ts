@@ -10,15 +10,15 @@ import type {
   ReportFileOutcome,
   ReportInput,
 } from '@dit/shared';
-import { CopyJob, createRealIo, type JobSummary } from '../engine/index.js';
+import { committedRecords, CopyJob, createRealIo, type CopyPlanInput, type JobSummary } from '../engine/index.js';
 import { DitError } from '../errors/index.js';
 import { collectSourceFacts, registerFoundCopies, revalidate, toCopyPlanInput } from '../planner/index.js';
-import type { App, DestRuntime, JobRecord } from './app.js';
+import type { App, DestRuntime, JobRecord, PlanEntry } from './app.js';
 import { ProgressModel } from './progress.js';
 import { saveAndWriteReport, type ReportContext } from './reports.js';
 import { RegistrySink } from './sink.js';
 
-const TERMINAL = new Set<string>(['completed', 'failed', 'cancelled']);
+export const TERMINAL = new Set<string>(['completed', 'failed', 'cancelled']);
 
 /** `_DIT/project.json` in the project folder of a destination (project identity travels with the drive). */
 async function ensureProjectFolder(app: App, d: DestRuntime, folder: string, plan: FrozenPlan): Promise<void> {
@@ -63,9 +63,7 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
   });
   if (check.status === 'expired') {
     const reason = check.reasons.map((r) => r.message).join('; ');
-    entry.meta.state = 'expired';
-    entry.meta.expiredReason = reason;
-    app.emit({ type: 'plan.expired', planId: plan.planId, reason });
+    expirePlan(app, entry, reason);
     throw new DitError('PLAN_EXPIRED', `Plan expired: ${reason}`, { planId, reasons: check.reasons });
   }
 
@@ -102,16 +100,48 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
   for (const d of dests) app.registry(d.driveId).sessions.start(session);
   app.catalog.sessions.start(session);
 
-  const input = toCopyPlanInput(plan);
-  const sink = new RegistrySink(plan, (id) => app.registry(id), app.catalog);
   const jobId = crypto.randomUUID() as JobId;
+  const record = newIngestRecord(app, entry, {
+    jobId,
+    kind: 'ingest',
+    state: 'pending',
+    title: `Ingest → ${app.projectFolderName(plan.project)}`,
+    planId: plan.planId,
+    projectId: plan.project.projectId,
+    sessionId,
+    createdAt: startedAt,
+    startedAt: null,
+    endedAt: null,
+    error: null,
+  });
+  app.jobs.set(jobId, record);
+  entry.meta.state = 'executing';
+  app.savePlan(entry);
+  app.saveJob(record);
+  launchIngest(app, entry, record, dests, null);
+  return app.apiJob(jobId);
+}
+
+export function expirePlan(app: App, entry: PlanEntry, reason: string): void {
+  entry.meta.state = 'expired';
+  entry.meta.expiredReason = reason;
+  app.savePlan(entry);
+  app.emit({ type: 'plan.expired', planId: entry.plan.planId, reason });
+}
+
+function projectRelOf(plan: FrozenPlan): (destId: string, rel: string) => string {
   const folderOf = new Map(plan.destinations.map((d) => [d.destinationId, d.projectFolder]));
-  const projectRel = (destId: string, rel: string): string => {
+  return (destId, rel) => {
     const pf = folderOf.get(destId) ?? '';
     return rel.startsWith(`${pf}/`) ? rel.slice(pf.length + 1) : rel;
   };
-  const names = Object.fromEntries(dests.map((d) => [d.driveId, d.name]));
-  const model = new ProgressModel(
+}
+
+/** Progress model of an ingest job over its frozen plan. */
+function ingestModel(app: App, entry: PlanEntry, jobId: JobId, input: CopyPlanInput): ProgressModel {
+  const plan = entry.plan as FrozenPlan;
+  const projectRel = projectRelOf(plan);
+  return new ProgressModel(
     jobId,
     input.items.map((it) => ({
       itemId: it.itemId,
@@ -119,9 +149,76 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
       sizeBytes: it.sizeBytes,
       targets: it.targets.map((t) => ({ driveId: t.destinationId, targetPath: projectRel(t.destinationId, t.relPath) })),
     })),
-    plan.destinations.map((d) => ({ driveId: d.destinationId, name: names[d.destinationId] ?? d.destinationId })),
+    plan.destinations.map((d) => ({ driveId: d.destinationId, name: entry.meta.driveNames[d.destinationId] ?? d.destinationId })),
     plan.sources.map((s) => ({ volumeKey: s.sourceId, label: entry.meta.sourceLabels[s.sourceId] ?? s.label ?? s.sourceId })),
   );
+}
+
+/** A job record without a running engine (new, or restored after a restart); `launchIngest` attaches one. */
+export function newIngestRecord(app: App, entry: PlanEntry, job: JobRecord['job']): JobRecord {
+  const plan = entry.plan as FrozenPlan;
+  const input = toCopyPlanInput(plan);
+  const model = ingestModel(app, entry, job.jobId, input);
+  model.state = job.state;
+  const projectRel = projectRelOf(plan);
+  for (const r of committedRecords(app.paths.journalsDir, plan.sessionId))
+    model.set(r.itemId, r.destinationId, 'Verified', projectRel(r.destinationId, r.relPath));
+  return {
+    job,
+    model,
+    sourceVolumeKeys: plan.sources.map((s) => s.sourceId),
+    control: null,
+    copies: new Map(),
+    timer: null,
+    lastEmit: 0,
+  };
+}
+
+/** Engine input with source paths moved to where each source is mounted now (a card can remount elsewhere). */
+function rebased(entry: PlanEntry, input: CopyPlanInput, roots: Map<string, string> | null): CopyPlanInput {
+  if (roots === null) return input;
+  const plan = entry.plan as FrozenPlan;
+  const sourceOf = new Map(plan.items.map((it) => [it.itemId, it.sourceId]));
+  return {
+    ...input,
+    items: input.items.map((it) => {
+      const sid = sourceOf.get(it.itemId) ?? '';
+      const was = entry.roots[sid] ?? plan.sources.find((s) => s.sourceId === sid)?.root;
+      const now = roots.get(sid);
+      if (was === undefined || now === undefined || was === now || !it.sourceAbsPath.startsWith(was)) return it;
+      return { ...it, sourceAbsPath: now + it.sourceAbsPath.slice(was.length) };
+    }),
+  };
+}
+
+/**
+ * Runs the copy engine for a job record. `roots` (sourceId → current mount path) is given when an interrupted
+ * job resumes after a restart: copies already committed in the session journal are skipped, the rest restart.
+ */
+export function launchIngest(
+  app: App,
+  entry: PlanEntry,
+  record: JobRecord,
+  dests: DestRuntime[],
+  roots: Map<string, string> | null,
+): void {
+  const plan = entry.plan as FrozenPlan;
+  const approval = plan.approval;
+  const resumed = roots !== null;
+  const jobId = record.job.jobId;
+  const sessionId = plan.sessionId;
+  const startedAt = record.job.createdAt;
+  const input = rebased(entry, toCopyPlanInput(plan), roots);
+  const sink = new RegistrySink(
+    plan,
+    (id) => app.registry(id),
+    app.catalog,
+    resumed ? committedRecords(app.paths.journalsDir, sessionId) : [],
+  );
+  const projectRel = projectRelOf(plan);
+  const model = ingestModel(app, entry, jobId, input);
+  model.state = record.job.state;
+  record.model = model;
   const job = new CopyJob(
     input,
     {
@@ -140,36 +237,23 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
     },
     { jobId },
   );
-  const record: JobRecord = {
-    job: {
-      jobId,
-      kind: 'ingest',
-      state: 'pending',
-      title: `Ingest → ${app.projectFolderName(plan.project)}`,
-      planId: plan.planId,
-      projectId: plan.project.projectId,
-      sessionId,
-      createdAt: startedAt,
-      startedAt: null,
-      endedAt: null,
-      error: null,
-    },
-    model,
-    sourceVolumeKeys: plan.sources.map((s) => s.sourceId),
-    control: null,
-    copies: new Map(),
-    timer: null,
-    lastEmit: 0,
-  };
   const events: ReportDecisionEvent[] = [
     {
       kind: 'decision',
       subject: 'Plan',
       decision: `Approved plan ${plan.planHash.slice(0, 12)}…`,
       reason: 'Explicit user approval of the frozen plan',
-      atUtc: plan.approval.approvedAtUtc,
+      atUtc: approval.approvedAtUtc,
     },
   ];
+  if (resumed)
+    events.push({
+      kind: 'decision',
+      subject: 'Job',
+      decision: 'Resumed after an interruption',
+      reason: 'Copies verified before the interruption were kept; unfinished files restarted from zero',
+      atUtc: app.now(),
+    });
   const disks = new Map<string, string>(dests.map((d) => [d.driveId, d.volume.physicalDiskKey ?? `drive:${d.driveId}`]));
   const syncStatuses = (): void => {
     for (const s of job.statuses()) {
@@ -230,6 +314,7 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
       return;
     }
     entry.meta.state = 'executed';
+    app.savePlan(entry);
     const endedAt = app.now();
     for (const d of dests) {
       try {
@@ -248,7 +333,7 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
       summary.state === 'failed' ? `${String(summary.failed)} failed, ${String(summary.unreadable)} unreadable` : null;
     const ok = summary.state === 'completed';
     const title = ok ? 'Ingest complete' : summary.state === 'cancelled' ? 'Ingest cancelled' : 'Ingest finished with errors';
-    const body = `${String(summary.verified)} copies verified · ${app.projectFolderName(plan.project)}`;
+    const body = `${String(summary.verified + summary.skipped)} copies verified · ${app.projectFolderName(plan.project)}`;
     await app.notifier.notify({ title, body, kind: ok ? 'finished' : 'error' });
     app.emit({
       type: 'notification',
@@ -271,15 +356,77 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
       app.setJobState(record, 'failed', (e as Error).message);
       app.logger.error({ err: (e as Error).message, jobId }, 'ingest job crashed');
     });
+  const liveRoots = new Map(plan.sources.map((s) => [s.sourceId, roots?.get(s.sourceId) ?? entry.roots[s.sourceId] ?? s.root]));
   record.control = {
     pause: () => job.pause(),
-    resume: () => run(job.resume()),
+    // Resolves once the job runs again; validation errors (card missing, card changed) reach the caller.
+    resume: async () => {
+      const at = await resumableAt(app, entry);
+      for (const [sid, root] of at.roots)
+        if (liveRoots.get(sid) !== root)
+          throw new DitError('SOURCE_GONE', 'The card is mounted at another path; restart the engine to resume', {
+            sourceId: sid,
+            root,
+          });
+      void run(job.resume());
+    },
     cancel: () => job.cancel(),
   };
-  app.jobs.set(jobId, record);
-  entry.meta.state = 'executing';
+  if (resumed) app.setJobState(record, 'pending', 'Resuming');
   void run(job.start());
-  return app.apiJob(jobId);
+}
+
+/**
+ * Where an approved plan's sources and destinations are now, for a resume: cards are matched by recognized
+ * identity (same card id), folder sources by path; every destination must be connected and every source's
+ * listing must still equal the frozen plan's (G10), otherwise the plan expires.
+ */
+export async function resumableAt(
+  app: App,
+  entry: PlanEntry,
+): Promise<{ roots: Map<string, string>; dests: DestRuntime[] }> {
+  const plan = entry.plan as FrozenPlan;
+  const roots = new Map<string, string>();
+  for (const s of plan.sources) {
+    const label = entry.meta.sourceLabels[s.sourceId] ?? s.label ?? s.sourceId;
+    let root: string | undefined;
+    if (s.cardId !== null) {
+      for (const c of app.sourceRuntimes())
+        if (c.kind === 'card' && c.entry !== null && c.entry.card === null)
+          await app.devices.identifyCard(c.volumeKey).catch(() => undefined);
+      root = app.sourceRuntimes().find((c) => c.kind === 'card' && c.entry?.card?.cardId === s.cardId)?.root;
+    } else {
+      const was = entry.roots[s.sourceId] ?? s.root;
+      if (fs.existsSync(was)) root = was;
+    }
+    if (root === undefined)
+      throw new DitError('SOURCE_GONE', `Connect ${label} to resume`, { sourceId: s.sourceId, cardId: s.cardId });
+    roots.set(s.sourceId, root);
+  }
+  const connected = await app.destRuntimes();
+  const dests: DestRuntime[] = [];
+  for (const d of plan.destinations) {
+    const live = connected.find((c) => c.driveId === d.destinationId);
+    if (live === undefined)
+      throw new DitError('DESTINATION_GONE', `Connect ${entry.meta.driveNames[d.destinationId] ?? d.destinationId} to resume`, {
+        destinationId: d.destinationId,
+      });
+    dests.push(live);
+  }
+  const facts = [];
+  for (const [sid, root] of roots) facts.push(await collectSourceFacts(sid, root));
+  const check = revalidate(plan, {
+    sources: facts,
+    destinations: await Promise.all(dests.map((d) => app.destinationInfo(d))),
+  });
+  // Free space shrank by what was already copied; the engine pauses on a real shortage (NO_SPACE).
+  const reasons = check.status === 'expired' ? check.reasons.filter((r) => r.code !== 'insufficient-space') : [];
+  if (reasons.length > 0) {
+    const reason = reasons.map((r) => r.message).join('; ');
+    expirePlan(app, entry, reason);
+    throw new DitError('PLAN_EXPIRED', `Plan expired: ${reason}`, { planId: plan.planId, reasons });
+  }
+  return { roots, dests };
 }
 
 interface IngestReportInput {

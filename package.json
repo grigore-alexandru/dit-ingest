@@ -11,7 +11,8 @@
     "build": "tsc -b && pnpm --filter @dit/web build",
     "typecheck": "tsc -b && pnpm -r --parallel exec tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests --project \"!gate-a\" --project \"!gate-b\"",
+    "test": "vitest run --passWithNoTests --project @dit/shared --project @dit/server --project @dit/cli --project @dit/web --project tests",
+    "bench": "node --experimental-strip-types tests/bench/bench.ts",
     "test:gate-a": "vitest run --passWithNoTests --project gate-a",
     "test:gate-b": "vitest run --passWithNoTests --project gate-b",
     "format:check": "prettier --check ."

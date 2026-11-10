@@ -29,7 +29,10 @@ export interface IoHandle {
   read(buf: Uint8Array, length: number, position: number): Promise<number>;
   /** Writes all of `buf[0, length)` at `position`. */
   write(buf: Uint8Array, length: number, position: number): Promise<void>;
-  /** Flush data to stable storage (darwin: F_FULLFSYNC through libuv; win32: FlushFileBuffers). */
+  /**
+   * Flush the file's data to the device (darwin: plain fsync, the durable batch adds one F_FULLFSYNC barrier
+   * through `fsyncDir`; win32: FlushFileBuffers).
+   */
   sync(): Promise<void>;
   stat(): Promise<IoStat>;
   /** Best effort; true when space was reserved. */
@@ -91,7 +94,8 @@ function fileHandleIo(fh: FileHandle, path: string, cacheBypassed: boolean): IoH
         total += bytesWritten;
       }
     },
-    sync: () => fh.sync(),
+    // darwin: data to the device without a per-file F_FULLFSYNC; the durable batch flushes the device cache.
+    sync: () => loadNativeOs().fsyncNoBarrier?.(fh.fd) ?? fh.sync(),
     stat: async () => toStat(await fh.stat()),
     preallocate: (bytes) => {
       try {
