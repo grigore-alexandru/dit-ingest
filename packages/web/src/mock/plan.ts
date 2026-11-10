@@ -26,7 +26,12 @@ const CAMERA_INFO: Record<string, { model: string; label: string; serial: string
 };
 
 const PLAUSIBLE_FROM = Date.parse('2010-01-01T00:00:00Z');
-const CATEGORY_FOLDER = { photo: 'Photos', video: 'Videos', audio: 'Audio', other: 'Other' } as const;
+const CATEGORY_FOLDER = {
+  photo: 'Photos',
+  video: 'Videos',
+  audio: 'Audio',
+  other: 'Other',
+} as const;
 
 /** Mutable user decisions applied on top of the catalog; the plan is recomputed from scratch each time. */
 export interface PlanEditsState {
@@ -50,10 +55,20 @@ export interface MockPlanInput {
 }
 
 export function emptyEdits(): PlanEditsState {
-  return { dayOverrides: new Map(), inbox: new Map(), excluded: new Set(), labels: new Map(), offsets: new Map() };
+  return {
+    dayOverrides: new Map(),
+    inbox: new Map(),
+    excluded: new Set(),
+    labels: new Map(),
+    offsets: new Map(),
+  };
 }
 
-export function applyEdits(state: PlanEditsState, edits: ApiPlanEdit[], items: ApiPlanItem[]): void {
+export function applyEdits(
+  state: PlanEditsState,
+  edits: ApiPlanEdit[],
+  items: ApiPlanItem[],
+): void {
   const groupOf = new Map(items.map((i) => [i.itemId, i.groupId]));
   const groups = (refs: { itemIds?: string[] | undefined; groupIds?: string[] | undefined }) => {
     const out = new Set(refs.groupIds ?? []);
@@ -73,7 +88,8 @@ export function applyEdits(state: PlanEditsState, edits: ApiPlanEdit[], items: A
         break;
       case 'exclude':
         for (const id of e.refs.itemIds ?? []) state.excluded.add(id);
-        for (const g of e.refs.groupIds ?? []) for (const i of items) if (i.groupId === g) state.excluded.add(i.itemId);
+        for (const g of e.refs.groupIds ?? [])
+          for (const i of items) if (i.groupId === g) state.excluded.add(i.itemId);
         break;
       case 'include':
         for (const id of e.refs.itemIds ?? []) state.excluded.delete(id);
@@ -88,7 +104,13 @@ export function applyEdits(state: PlanEditsState, edits: ApiPlanEdit[], items: A
 function clockFor(project: ProjectSettings, edits: PlanEditsState, cameraKey: string): CameraClock {
   const o = edits.offsets.get(cameraKey);
   if (o !== undefined) return { cameraKey, offsetMinutes: o, source: 'user' };
-  return project.cameraClocks.find((c) => c.cameraKey === cameraKey) ?? { cameraKey, offsetMinutes: 0, source: 'default' };
+  return (
+    project.cameraClocks.find((c) => c.cameraKey === cameraKey) ?? {
+      cameraKey,
+      offsetMinutes: 0,
+      source: 'default',
+    }
+  );
 }
 
 function thumbId(f: CatalogFile): string | null {
@@ -104,19 +126,40 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
   const duplicates: ApiPlan['duplicates'] = [];
   const inbox: InboxEntry[] = [];
   const accounting: ApiPlan['accounting'] = [];
-  const driveIds = input.destinations.map((d) => d.destination.driveId).filter((d): d is DriveId => d !== null);
+  const driveIds = input.destinations
+    .map((d) => d.destination.driveId)
+    .filter((d): d is DriveId => d !== null);
 
   for (const src of input.sources) {
-    const acc = { cardTotal: src.catalog.length, toCopy: 0, alreadyPresent: 0, duplicates: 0, excluded: 0, inbox: 0 };
+    const acc = {
+      cardTotal: src.catalog.length,
+      toCopy: 0,
+      alreadyPresent: 0,
+      duplicates: 0,
+      excluded: 0,
+      inbox: 0,
+    };
     for (const f of src.catalog) {
       const vk = src.source.volume.volumeKey;
       if (f.exclude) {
-        excluded.push({ sourceVolumeKey: vk, sourcePath: f.sourcePath, sizeBytes: f.size, reason: f.exclude.reason, detail: f.exclude.detail, itemId: null });
+        excluded.push({
+          sourceVolumeKey: vk,
+          sourcePath: f.sourcePath,
+          sizeBytes: f.size,
+          reason: f.exclude.reason,
+          detail: f.exclude.detail,
+          itemId: null,
+        });
         acc.excluded += 1;
         continue;
       }
       if (input.duplicateKeys.has(f.key)) {
-        duplicates.push({ sourceVolumeKey: vk, sourcePath: f.sourcePath, sizeBytes: f.size, duplicateOf: `T7 Shield 2TB:Trip - Lisbon - November 2026/Videos/Day 03 - 06.11.2026/${f.name}` });
+        duplicates.push({
+          sourceVolumeKey: vk,
+          sourcePath: f.sourcePath,
+          sizeBytes: f.size,
+          duplicateOf: `T7 Shield 2TB:Trip - Lisbon - November 2026/Videos/Day 03 - 06.11.2026/${f.name}`,
+        });
         acc.duplicates += 1;
         continue;
       }
@@ -128,7 +171,10 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
           sourcePath: f.sourcePath,
           sizeBytes: f.size,
           reason: 'user-excluded',
-          detail: inboxDecision?.kind === 'other-project' ? 'Assigned to another project' : 'Excluded in plan preview',
+          detail:
+            inboxDecision?.kind === 'other-project'
+              ? 'Assigned to another project'
+              : 'Excluded in plan preview',
           itemId,
         });
         acc.excluded += 1;
@@ -138,7 +184,10 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
       const info = CAMERA_INFO[f.cameraKey];
       const label = edits.labels.get(f.cameraKey) ?? info?.label ?? f.cameraKey;
       const plausible = f.cameraClockMs !== null && f.cameraClockMs >= PLAUSIBLE_FROM;
-      const utcMs = plausible && f.cameraClockMs !== null ? f.cameraClockMs - clock.offsetMinutes * 60_000 : null;
+      const utcMs =
+        plausible && f.cameraClockMs !== null
+          ? f.cameraClockMs - clock.offsetMinutes * 60_000
+          : null;
       const local = utcMs !== null ? localIn(utcMs, zone) : null;
       let day = local !== null ? projectDay(local, project.dayCutoff) : null;
       let inboxReason: InboxEntry['reason'] | null = null;
@@ -160,20 +209,37 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
         inbox.push({
           itemId,
           reason: inboxReason ?? 'no-time',
-          suggestion: inboxReason === 'before-project' && day !== null ? `Day 00 - ${euroDate(day)}` : null,
+          suggestion:
+            inboxReason === 'before-project' && day !== null ? `Day 00 - ${euroDate(day)}` : null,
         });
         acc.inbox += 1;
       }
-      const stamp = local !== null ? `${local.slice(0, 10).replaceAll('-', '')}_${local.slice(11).replaceAll(':', '')}` : null;
-      const fileName = project.renameFiles && stamp !== null ? `${stamp}_${label}_${f.name}` : f.name;
-      const folder = unsorted ? 'Unsorted' : day !== null ? `${CATEGORY_FOLDER[f.category]}/${dayLabel(day, project.startDate)}` : null;
+      const stamp =
+        local !== null
+          ? `${local.slice(0, 10).replaceAll('-', '')}_${local.slice(11).replaceAll(':', '')}`
+          : null;
+      const fileName =
+        project.renameFiles && stamp !== null ? `${stamp}_${label}_${f.name}` : f.name;
+      const folder = unsorted
+        ? 'Unsorted'
+        : day !== null
+          ? `${CATEGORY_FOLDER[f.category]}/${dayLabel(day, project.startDate)}`
+          : null;
       const diff = driveIds.map((driveId) => {
         const outcome = input.existing(f, driveId);
-        return { driveId, outcome, existingPath: outcome === 'new' ? null : `${folder ?? ''}/${fileName}` };
+        return {
+          driveId,
+          outcome,
+          existingPath: outcome === 'new' ? null : `${folder ?? ''}/${fileName}`,
+        };
       });
       const warnings: string[] = [];
-      if (diff.some((d) => d.outcome === 'conflict')) warnings.push(`Name taken by different content — will be written as ${fileName.replace(/(\.[^.]+)$/, '_1$1')}`);
-      if (f.confidence === 'none') warnings.push('Camera clock implausible (2000-01-01): clock reset after battery swap?');
+      if (diff.some((d) => d.outcome === 'conflict'))
+        warnings.push(
+          `Name taken by different content — will be written as ${fileName.replace(/(\.[^.]+)$/, '_1$1')}`,
+        );
+      if (f.confidence === 'none')
+        warnings.push('Camera clock implausible (2000-01-01): clock reset after battery swap?');
       items.push({
         itemId,
         groupId: f.groupKey,
@@ -200,7 +266,11 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
       }
     }
     const sum = acc.toCopy + acc.alreadyPresent + acc.duplicates + acc.excluded + acc.inbox;
-    accounting.push({ sourceVolumeKey: src.source.volume.volumeKey, ...acc, balanced: sum === acc.cardTotal });
+    accounting.push({
+      sourceVolumeKey: src.source.volume.volumeKey,
+      ...acc,
+      balanced: sum === acc.cardTotal,
+    });
   }
 
   const placed = items.filter((i) => i.targetPath !== null);
@@ -210,7 +280,10 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
   const destinations: ApiPlan['destinations'] = input.destinations.flatMap((d) => {
     const driveId = d.destination.driveId;
     if (driveId === null) return [];
-    let newFiles = 0, existingFiles = 0, conflicts = 0, requiredBytes = 0;
+    let newFiles = 0,
+      existingFiles = 0,
+      conflicts = 0,
+      requiredBytes = 0;
     for (const i of placed) {
       const o = i.diff.find((x) => x.driveId === driveId)?.outcome;
       if (o === 'existing') existingFiles += 1;
@@ -223,24 +296,32 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
     const marginBytes = Math.max(requiredBytes * 0.02, 2 * 1024 ** 3);
     const freeBytes = d.destination.volume?.freeBytes ?? 0;
     const rate = Math.min(slowestRead, d.writeSpeed);
-    return [{
-      driveId,
-      name: d.destination.name,
-      freeBytes,
-      requiredBytes,
-      marginBytes: Math.round(marginBytes),
-      sufficient: d.destination.connected && freeBytes >= requiredBytes + marginBytes,
-      estimatedSeconds: requiredBytes / rate + requiredBytes / d.verifySpeed / 4,
-      newFiles,
-      existingFiles,
-      conflicts,
-    }];
+    return [
+      {
+        driveId,
+        name: d.destination.name,
+        freeBytes,
+        requiredBytes,
+        marginBytes: Math.round(marginBytes),
+        sufficient: d.destination.connected && freeBytes >= requiredBytes + marginBytes,
+        estimatedSeconds: requiredBytes / rate + requiredBytes / d.verifySpeed / 4,
+        newFiles,
+        existingFiles,
+        conflicts,
+      },
+    ];
   });
 
   const days = new Map<string, PlanDay>();
   for (const i of placed) {
     if (i.day === null) continue;
-    const d = days.get(i.day) ?? { day: i.day, label: dayLabel(i.day, project.startDate), files: 0, bytes: 0, thumbnailIds: [] };
+    const d = days.get(i.day) ?? {
+      day: i.day,
+      label: dayLabel(i.day, project.startDate),
+      files: 0,
+      bytes: 0,
+      thumbnailIds: [],
+    };
     d.files += 1;
     d.bytes += i.sizeBytes;
     if (i.thumbnailId !== null && d.thumbnailIds.length < 8) d.thumbnailIds.push(i.thumbnailId);
@@ -250,7 +331,13 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
   const cameraKeys = [...new Set(items.map((i) => i.cameraKey))];
   const cameras: ApiPlanCamera[] = cameraKeys.map((cameraKey) => {
     const info = CAMERA_INFO[cameraKey] ?? { model: cameraKey, label: cameraKey, serial: null };
-    const camItems = items.filter((i) => i.cameraKey === cameraKey && i.role === 'primary' && i.captureLocal !== null && i.thumbnailId !== null);
+    const camItems = items.filter(
+      (i) =>
+        i.cameraKey === cameraKey &&
+        i.role === 'primary' &&
+        i.captureLocal !== null &&
+        i.thumbnailId !== null,
+    );
     const step = Math.max(1, Math.floor(camItems.length / 4));
     const samples = camItems.filter((_, idx) => idx % step === Math.floor(step / 2)).slice(0, 4);
     return {
@@ -260,18 +347,31 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
       serial: info.serial,
       items: items.filter((i) => i.cameraKey === cameraKey).length,
       clock: clockFor(project, edits, cameraKey),
-      samples: samples.map((s) => ({ itemId: s.itemId, thumbnailId: s.thumbnailId, captureLocal: s.captureLocal ?? '', zone, originalName: s.originalName })),
+      samples: samples.map((s) => ({
+        itemId: s.itemId,
+        thumbnailId: s.thumbnailId,
+        captureLocal: s.captureLocal ?? '',
+        zone,
+        originalName: s.originalName,
+      })),
     };
   });
 
   const blockers: string[] = [];
-  if (inbox.length > 0) blockers.push(`${String(inbox.length)} file(s) in the Inbox need a decision`);
+  if (inbox.length > 0)
+    blockers.push(`${String(inbox.length)} file(s) in the Inbox need a decision`);
   for (const d of destinations) {
     if (!d.sufficient) blockers.push(`Not enough space on ${d.name}`);
   }
-  for (const a of accounting) if (!a.balanced) blockers.push(`Accounting does not close for ${a.sourceVolumeKey}`);
+  for (const a of accounting)
+    if (!a.balanced) blockers.push(`Accounting does not close for ${a.sourceVolumeKey}`);
 
-  const canonical = JSON.stringify({ id: input.planId, items: items.map((i) => [i.itemId, i.targetPath, i.day]), excluded: excluded.length, cams: cameras.map((c) => [c.cameraKey, c.label, c.clock.offsetMinutes]) });
+  const canonical = JSON.stringify({
+    id: input.planId,
+    items: items.map((i) => [i.itemId, i.targetPath, i.day]),
+    excluded: excluded.length,
+    cams: cameras.map((c) => [c.cameraKey, c.label, c.clock.offsetMinutes]),
+  });
 
   return {
     planId: input.planId,
@@ -285,7 +385,11 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
     sources: input.sources.map((s) => ({
       volumeKey: s.source.volume.volumeKey,
       cardId: s.source.card?.cardId ?? null,
-      label: s.source.card?.shortLabel ?? s.source.folderPath ?? s.source.volume.label ?? s.source.volume.volumeKey,
+      label:
+        s.source.card?.shortLabel ??
+        s.source.folderPath ??
+        s.source.volume.label ??
+        s.source.volume.volumeKey,
       fileCount: s.catalog.length,
       totalBytes: s.catalog.reduce((sum, f) => sum + f.size, 0),
     })),
@@ -297,7 +401,9 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
     inbox,
     excluded,
     duplicates,
-    lowConfidence: items.filter((i) => i.timeConfidence === 'low' || i.timeConfidence === 'none').map((i) => i.itemId),
+    lowConfidence: items
+      .filter((i) => i.timeConfidence === 'low' || i.timeConfidence === 'none')
+      .map((i) => i.itemId),
     accounting,
     blockers,
     approvable: blockers.length === 0,
@@ -306,7 +412,16 @@ export function buildMockPlan(input: MockPlanInput): ApiPlan {
 }
 
 function buildTree(rootName: string, items: ApiPlanItem[]): PlanTreeNode {
-  const root: PlanTreeNode = { name: rootName, path: '', files: 0, bytes: 0, newFiles: 0, existingFiles: 0, conflicts: 0, children: [] };
+  const root: PlanTreeNode = {
+    name: rootName,
+    path: '',
+    files: 0,
+    bytes: 0,
+    newFiles: 0,
+    existingFiles: 0,
+    conflicts: 0,
+    children: [],
+  };
   for (const i of items) {
     if (i.targetPath === null) continue;
     const parts = i.targetPath.split('/').slice(0, -1);
@@ -320,7 +435,16 @@ function buildTree(rootName: string, items: ApiPlanItem[]): PlanTreeNode {
       path = path ? `${path}/${p}` : p;
       let c = n.children.find((x) => x.name === p);
       if (!c) {
-        c = { name: p, path, files: 0, bytes: 0, newFiles: 0, existingFiles: 0, conflicts: 0, children: [] };
+        c = {
+          name: p,
+          path,
+          files: 0,
+          bytes: 0,
+          newFiles: 0,
+          existingFiles: 0,
+          conflicts: 0,
+          children: [],
+        };
         n.children.push(c);
       }
       chain.push(c);
@@ -341,4 +465,3 @@ function buildTree(rootName: string, items: ApiPlanItem[]): PlanTreeNode {
   sort(root);
   return root;
 }
-

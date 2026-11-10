@@ -94,7 +94,8 @@ export function createDarwinOs(): NativeOs {
     fsyncNoBarrier(fd: number): Promise<void> {
       return new Promise((resolve, reject) => {
         fsync.get().async(fd, (err, res) => {
-          if (err !== null && err !== undefined) reject(err instanceof Error ? err : new Error('fsync failed'));
+          if (err !== null && err !== undefined)
+            reject(err instanceof Error ? err : new Error('fsync failed'));
           else if (res === -1) reject(errnoError('fsync', errno()));
           else resolve();
         });

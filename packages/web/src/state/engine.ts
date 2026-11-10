@@ -32,7 +32,13 @@ const MAX_NOTIFICATIONS = 50;
  * the server sends, and drops rate history whenever the connection is lost.
  */
 export class EngineStore {
-  private state: EngineState = { connection: 'connecting', status: null, jobs: {}, notifications: [], singleCopy: null };
+  private state: EngineState = {
+    connection: 'connecting',
+    status: null,
+    jobs: {},
+    notifications: [],
+    singleCopy: null,
+  };
   private readonly listeners = new Set<() => void>();
   private readonly windows = new Map<string, RateWindow>();
   private disposeStream: (() => void) | null = null;
@@ -116,7 +122,12 @@ export class EngineStore {
         const job = this.state.jobs[e.jobId];
         if (job) {
           if (e.state !== 'running') this.rateWindow(e.jobId).reset();
-          this.set({ jobs: { ...this.state.jobs, [e.jobId]: { ...job, snapshot: { ...job.snapshot, state: e.state } } } });
+          this.set({
+            jobs: {
+              ...this.state.jobs,
+              [e.jobId]: { ...job, snapshot: { ...job.snapshot, state: e.state } },
+            },
+          });
         }
         void this.refreshStatus();
         break;
@@ -125,7 +136,9 @@ export class EngineStore {
         this.set({ singleCopy: e.summary });
         break;
       case 'notification':
-        this.set({ notifications: [e.notification, ...this.state.notifications].slice(0, MAX_NOTIFICATIONS) });
+        this.set({
+          notifications: [e.notification, ...this.state.notifications].slice(0, MAX_NOTIFICATIONS),
+        });
         break;
       case 'source.attached':
       case 'source.updated': {
@@ -170,7 +183,12 @@ export class EngineStore {
   seedJob(job: Job): void {
     if (this.state.jobs[job.jobId]) return;
     const s = job.progress;
-    this.set({ jobs: { ...this.state.jobs, [s.jobId]: { snapshot: s, files: mergeFiles(new Map(), { ...s, full: true }) } } });
+    this.set({
+      jobs: {
+        ...this.state.jobs,
+        [s.jobId]: { snapshot: s, files: mergeFiles(new Map(), { ...s, full: true }) },
+      },
+    });
   }
 
   dismissNotification(id: string): void {

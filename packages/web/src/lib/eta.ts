@@ -31,7 +31,8 @@ export class RateWindow {
     }
     const cutoff = tMs - this.windowMs;
     // Keep one sample at/before the cutoff so the window spans the full duration.
-    while (this.samples.length > 2 && (this.samples[1]?.t ?? Infinity) <= cutoff) this.samples.shift();
+    while (this.samples.length > 2 && (this.samples[1]?.t ?? Infinity) <= cutoff)
+      this.samples.shift();
   }
 
   reset(): void {

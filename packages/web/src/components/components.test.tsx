@@ -15,7 +15,11 @@ afterEach(cleanup);
 let plan: ApiPlan;
 beforeAll(async () => {
   const engine = new MockEngine({ autoTick: false, latencyMs: 0, warmupSec: 0 });
-  plan = await engine.buildPlan({ projectId: (await engine.listProjects()).projects[0]?.settings.projectId ?? '', sources: ['disk5s1'], destinations: [(await engine.getDestinations()).destinations[0]?.driveId ?? ''] });
+  plan = await engine.buildPlan({
+    projectId: (await engine.listProjects()).projects[0]?.settings.projectId ?? '',
+    sources: ['disk5s1'],
+    destinations: [(await engine.getDestinations()).destinations[0]?.driveId ?? ''],
+  });
   engine.dispose();
 });
 
@@ -32,7 +36,14 @@ describe('ApproveBar', () => {
   });
 
   it('stays disabled when the server says approvable but the inbox still has files', () => {
-    render(<ApproveBar plan={{ ...plan, approvable: true, blockers: [] }} busy={false} onApprove={vi.fn()} onStart={vi.fn()} />);
+    render(
+      <ApproveBar
+        plan={{ ...plan, approvable: true, blockers: [] }}
+        busy={false}
+        onApprove={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
     expect(screen.getByRole('button', { name: /approve plan/i })).toHaveProperty('disabled', true);
   });
 
@@ -50,7 +61,14 @@ describe('ApproveBar', () => {
 
   it('offers Start copy once approved', () => {
     const onStart = vi.fn();
-    render(<ApproveBar plan={{ ...plan, inbox: [], state: 'approved' }} busy={false} onApprove={vi.fn()} onStart={onStart} />);
+    render(
+      <ApproveBar
+        plan={{ ...plan, inbox: [], state: 'approved' }}
+        busy={false}
+        onApprove={vi.fn()}
+        onStart={onStart}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Start copy' }));
     expect(onStart).toHaveBeenCalledOnce();
   });
@@ -95,7 +113,13 @@ describe('StatusBar', () => {
 });
 
 describe('Schematic', () => {
-  const src = { volumeKey: 'disk4s1', label: 'CARD-07', bytesPerSec: 120e6, bytesRead: 1, bytesTotal: 2 };
+  const src = {
+    volumeKey: 'disk4s1',
+    label: 'CARD-07',
+    bytesPerSec: 120e6,
+    bytesRead: 1,
+    bytesTotal: 2,
+  };
   const dst = {
     driveId: 'd1' as never,
     name: 'T7',
@@ -116,12 +140,22 @@ describe('Schematic', () => {
       <Schematic
         live
         snapshot={null}
-        sources={[{ volumeKey: 'disk4s1', title: 'CARD-07', subtitle: 'Sony A6400', kind: 'sd-card', progress: src }]}
+        sources={[
+          {
+            volumeKey: 'disk4s1',
+            title: 'CARD-07',
+            subtitle: 'Sony A6400',
+            kind: 'sd-card',
+            progress: src,
+          },
+        ]}
         destinations={[{ key: 'd1', title: 'T7', subtitle: 'exFAT', kind: 'ssd', progress: dst }]}
       />,
     );
     expect(screen.getByTestId('folder-Photos').textContent).toContain('7 of 12');
-    expect(screen.getByTestId('folder-Photos/Day 01 - 04.11.2026').textContent).toContain('7 of 12');
+    expect(screen.getByTestId('folder-Photos/Day 01 - 04.11.2026').textContent).toContain(
+      '7 of 12',
+    );
     expect(screen.getByTestId('folder-Videos').textContent).toContain('0 of 8');
     expect(screen.getByTestId('dst-d1').textContent).toContain('7 of 20 files');
     expect(screen.getByTestId('dst-d1').textContent).toContain('120.0 MB/s');
@@ -132,7 +166,9 @@ describe('Schematic', () => {
       <Schematic
         live={false}
         snapshot={null}
-        sources={[{ volumeKey: 'disk4s1', title: 'CARD-07', subtitle: '', kind: 'sd-card', progress: src }]}
+        sources={[
+          { volumeKey: 'disk4s1', title: 'CARD-07', subtitle: '', kind: 'sd-card', progress: src },
+        ]}
         destinations={[{ key: 'd1', title: 'T7', subtitle: '', kind: 'ssd', progress: dst }]}
       />,
     );
@@ -153,7 +189,9 @@ describe('Schematic', () => {
 describe('banners', () => {
   it('single-copy banner shows the count and hides at zero', () => {
     const { rerender } = render(<SingleCopyBanner files={37} bytes={6.7e9} />);
-    expect(screen.getByTestId('single-copy-banner').textContent).toContain('37 files exist in a single copy');
+    expect(screen.getByTestId('single-copy-banner').textContent).toContain(
+      '37 files exist in a single copy',
+    );
     rerender(<SingleCopyBanner files={0} bytes={0} />);
     expect(screen.queryByTestId('single-copy-banner')).toBeNull();
   });

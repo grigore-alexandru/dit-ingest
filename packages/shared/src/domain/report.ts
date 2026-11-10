@@ -4,12 +4,7 @@ export type ReportStatus = 'green' | 'yellow' | 'red';
 
 /** Mutually exclusive outcome of one file found on the card. */
 export type FileOutcomeStatus =
-  | 'copied'
-  | 'alreadyPresent'
-  | 'duplicate'
-  | 'excluded'
-  | 'failed'
-  | 'unreadable';
+  'copied' | 'alreadyPresent' | 'duplicate' | 'excluded' | 'failed' | 'unreadable';
 
 export interface ReportDecisionEvent {
   kind: 'decision' | 'problem' | 'repair';

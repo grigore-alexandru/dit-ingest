@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { IsoUtcSchema, JobIdSchema, JobStateSchema, PlanIdSchema, ProjectIdSchema, VolumeKeySchema } from './common.js';
+import {
+  IsoUtcSchema,
+  JobIdSchema,
+  JobStateSchema,
+  PlanIdSchema,
+  ProjectIdSchema,
+  VolumeKeySchema,
+} from './common.js';
 import { DestinationSchema, SingleCopySummarySchema, SourceSchema } from './devices.js';
 import { ProgressSnapshotSchema } from './jobs.js';
 import { ReplicaSchema } from './sync.js';
@@ -42,7 +49,12 @@ export const NotificationSchema = z.object({
 export type Notification = z.infer<typeof NotificationSchema>;
 
 export const ServerEventSchema = z.discriminatedUnion('type', [
-  z.object({ ...base, type: z.literal('hello'), serverVersion: z.string(), protocol: z.literal(1) }),
+  z.object({
+    ...base,
+    type: z.literal('hello'),
+    serverVersion: z.string(),
+    protocol: z.literal(1),
+  }),
   /** A source appeared or changed (scan progress, health). Same payload for both. */
   z.object({ ...base, type: z.literal('source.attached'), source: SourceSchema }),
   z.object({ ...base, type: z.literal('source.updated'), source: SourceSchema }),
@@ -63,7 +75,12 @@ export const ServerEventSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('job.progress'), snapshot: ProgressSnapshotSchema }),
   z.object({ ...base, type: z.literal('single-copy'), summary: SingleCopySummarySchema }),
   z.object({ ...base, type: z.literal('plan.expired'), planId: PlanIdSchema, reason: z.string() }),
-  z.object({ ...base, type: z.literal('sync.status'), projectId: ProjectIdSchema, replicas: z.array(ReplicaSchema) }),
+  z.object({
+    ...base,
+    type: z.literal('sync.status'),
+    projectId: ProjectIdSchema,
+    replicas: z.array(ReplicaSchema),
+  }),
   z.object({ ...base, type: z.literal('notification'), notification: NotificationSchema }),
 ]);
 export type ServerEvent = z.infer<typeof ServerEventSchema>;

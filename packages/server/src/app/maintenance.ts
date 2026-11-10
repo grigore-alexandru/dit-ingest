@@ -26,7 +26,12 @@ import type { App, JobRecord } from './app.js';
 import { ProgressModel } from './progress.js';
 import { appendVerification } from './reports.js';
 
-function newRecord(app: App, kind: Job['kind'], title: string, projectId: string | null): JobRecord {
+function newRecord(
+  app: App,
+  kind: Job['kind'],
+  title: string,
+  projectId: string | null,
+): JobRecord {
   const jobId = crypto.randomUUID() as JobId;
   return {
     job: {
@@ -69,12 +74,20 @@ export async function startVerify(
     return d === undefined ? [] : [{ d, r }];
   });
   if (work.length === 0)
-    throw new DitError('NOT_FOUND', 'Nothing to verify: no connected copy of this project/drive', { target });
+    throw new DitError('NOT_FOUND', 'Nothing to verify: no connected copy of this project/drive', {
+      target,
+    });
   const name =
     target.kind === 'drive'
       ? (work[0]?.d.name ?? target.driveId)
-      : (app.state.get().projects.find((p) => p.settings.projectId === target.projectId)?.settings.name ?? 'project');
-  const record = newRecord(app, 'verify', `Verify (${mode}) ${name}`, target.kind === 'project' ? target.projectId : null);
+      : (app.state.get().projects.find((p) => p.settings.projectId === target.projectId)?.settings
+          .name ?? 'project');
+  const record = newRecord(
+    app,
+    'verify',
+    `Verify (${mode}) ${name}`,
+    target.kind === 'project' ? target.projectId : null,
+  );
   app.jobs.set(record.job.jobId, record);
   const run = async (): Promise<void> => {
     app.holdSleep(true);
@@ -112,7 +125,13 @@ export async function startVerify(
         agg.failed += res.issues.length;
         perProject.set(r.projectId, agg);
       }
-      record.model.extraTotals = { files, filesVerified: ok, filesFailed: problems.length, bytes, bytesDone: bytes };
+      record.model.extraTotals = {
+        files,
+        filesVerified: ok,
+        filesFailed: problems.length,
+        bytes,
+        bytesDone: bytes,
+      };
       for (const [projectId, agg] of perProject) {
         await appendVerification(app, projectId, {
           level: mode === 'cold' ? 'cold re-verify (manifest)' : 'manifest re-verify',
@@ -167,7 +186,10 @@ function toApiAction(a: SyncAction): ApiSyncProposal['actions'][number] {
   };
 }
 
-const proposals = new WeakMap<App, Map<string, { prep: PreparedSync; sides: [SyncSideInput, SyncSideInput] }>>();
+const proposals = new WeakMap<
+  App,
+  Map<string, { prep: PreparedSync; sides: [SyncSideInput, SyncSideInput] }>
+>();
 const store = (app: App) => {
   let m = proposals.get(app);
   if (m === undefined) {
@@ -182,7 +204,9 @@ async function sidesOf(app: App, projectId: string): Promise<[SyncSideInput, Syn
   const master = replicas.find((r) => r.role === 'master') ?? replicas[0];
   const backup = replicas.find((r) => r !== master);
   if (master === undefined || backup === undefined)
-    throw new DitError('NOT_FOUND', 'The project needs copies on two drives to sync', { projectId });
+    throw new DitError('NOT_FOUND', 'The project needs copies on two drives to sync', {
+      projectId,
+    });
   const connected = await app.destRuntimes();
   const side = async (r: typeof master, role: 'master' | 'backup'): Promise<SyncSideInput> => {
     const d = connected.find((c) => c.driveId === r.driveId);
@@ -261,8 +285,14 @@ function runCopyFor(app: App): RunCopy {
       verified: records,
       failed: job
         .statuses()
-        .filter((s) => s.status === 'Failed' || s.status === 'Unreadable' || s.status === 'Mismatch')
-        .map((s) => ({ itemId: s.itemId, destinationId: s.destinationId, code: s.status.toUpperCase() })),
+        .filter(
+          (s) => s.status === 'Failed' || s.status === 'Unreadable' || s.status === 'Mismatch',
+        )
+        .map((s) => ({
+          itemId: s.itemId,
+          destinationId: s.destinationId,
+          code: s.status.toUpperCase(),
+        })),
     };
   };
 }
@@ -276,10 +306,17 @@ export function approveSync(
   const entry = store(app).get(proposalId);
   if (entry === undefined) throw new DitError('NOT_FOUND', 'Unknown sync proposal', { proposalId });
   if (entry.prep.proposal.proposalHash !== body.proposalHash)
-    throw new DitError('PLAN_HASH_MISMATCH', 'The proposal changed since it was shown', { proposalId });
+    throw new DitError('PLAN_HASH_MISMATCH', 'The proposal changed since it was shown', {
+      proposalId,
+    });
   const token = approve(syncApprovable(entry.prep.proposal), body.actionIds, app.clock);
   store(app).delete(proposalId);
-  const record = newRecord(app, 'sync', `Sync ${String(body.actionIds.length)} actions`, entry.prep.projectId);
+  const record = newRecord(
+    app,
+    'sync',
+    `Sync ${String(body.actionIds.length)} actions`,
+    entry.prep.projectId,
+  );
   app.jobs.set(record.job.jobId, record);
   void (async () => {
     app.holdSleep(true);
@@ -304,7 +341,10 @@ export function approveSync(
         bytes: 0,
         bytesDone: 0,
       };
-      record.job.error = failed.length === 0 ? null : failed.map((f) => `${f.actionId}: ${f.code ?? f.outcome}`).join('; ');
+      record.job.error =
+        failed.length === 0
+          ? null
+          : failed.map((f) => `${f.actionId}: ${f.code ?? f.outcome}`).join('; ');
       app.setJobState(record, failed.length === 0 ? 'completed' : 'failed', record.job.error);
     } catch (e) {
       record.job.error = (e as Error).message;
@@ -323,20 +363,31 @@ export function approveSync(
  * while its files are not verified on `requiredCopies` distinct physical drives (G7). Folder sources are
  * simply removed from the source list (nothing on disk is touched).
  */
-export async function eject(app: App, volumeKey: string, allowUnverified: boolean): Promise<EjectResponse> {
+export async function eject(
+  app: App,
+  volumeKey: string,
+  allowUnverified: boolean,
+): Promise<EjectResponse> {
   const src = app.sourceRuntimes().find((s) => s.volumeKey === volumeKey);
-  if (src === undefined) throw new DitError('NOT_FOUND', 'No attached source with this volume key', { volumeKey });
+  if (src === undefined)
+    throw new DitError('NOT_FOUND', 'No attached source with this volume key', { volumeKey });
   const busy = [...app.jobs.values()].some(
-    (j) => j.sourceVolumeKeys.includes(volumeKey) && (j.job.state === 'running' || j.job.state === 'pending'),
+    (j) =>
+      j.sourceVolumeKeys.includes(volumeKey) &&
+      (j.job.state === 'running' || j.job.state === 'pending'),
   );
   if (busy) throw new DitError('NOT_SAFE_TO_EJECT', 'A job is reading this source', { volumeKey });
   if (!allowUnverified) {
     const health = src.entry?.card ? app.cardHealth(src.entry.card.cardId) : null;
-    const folderCopies = [...app.jobs.values()].filter((j) => j.sourceVolumeKeys.includes(volumeKey) && j.job.kind === 'ingest');
+    const folderCopies = [...app.jobs.values()].filter(
+      (j) => j.sourceVolumeKeys.includes(volumeKey) && j.job.kind === 'ingest',
+    );
     const folderSafe =
       folderCopies.length > 0 &&
       folderCopies.every((j) => j.job.state === 'completed') &&
-      folderCopies.every((j) => [...j.copies.values()].every((c) => c.disks.size >= app.config.safety.requiredCopies));
+      folderCopies.every((j) =>
+        [...j.copies.values()].every((c) => c.disks.size >= app.config.safety.requiredCopies),
+      );
     const safe = health === null ? folderSafe : health === 'safe-to-format';
     if (!safe)
       throw new DitError(

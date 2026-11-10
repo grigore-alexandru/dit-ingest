@@ -18,10 +18,14 @@ export function thumbnailSvg(id: string): string {
   while (x < w) {
     const bw = 8 + r() * 22;
     const bh = 10 + r() * 35;
-    parts.push(`<rect x="${x.toFixed(1)}" y="${(horizon - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${tone(110, 50)}"/>`);
+    parts.push(
+      `<rect x="${x.toFixed(1)}" y="${(horizon - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${tone(110, 50)}"/>`,
+    );
     x += bw + r() * 4;
   }
-  parts.push(`<rect y="${horizon.toFixed(1)}" width="${String(w)}" height="${(h - horizon).toFixed(1)}" fill="${tone(70, 40)}"/>`);
+  parts.push(
+    `<rect y="${horizon.toFixed(1)}" width="${String(w)}" height="${(h - horizon).toFixed(1)}" fill="${tone(70, 40)}"/>`,
+  );
   if (id.includes('video')) {
     parts.push(`<path d="M72 42 L92 53.5 L72 65 Z" fill="rgba(255,255,255,0.85)"/>`);
   }

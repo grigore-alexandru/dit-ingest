@@ -49,7 +49,8 @@ export async function startServer(
   const paths = resolveAppPaths({ env });
   fs.mkdirSync(paths.dataDir, { recursive: true });
   const config = await loadConfig(paths);
-  const port = env.DIT_PORT !== undefined && env.DIT_PORT !== '' ? Number(env.DIT_PORT) : config.server.port;
+  const port =
+    env.DIT_PORT !== undefined && env.DIT_PORT !== '' ? Number(env.DIT_PORT) : config.server.port;
   const lock = await acquireInstanceLock(paths, port, systemClock, { holdPort: false });
   const logger = createLogger({ paths });
   let app: App | null = null;
@@ -139,7 +140,9 @@ if (isEntryPoint()) {
       },
       (e: unknown) => {
         const code = isDitError(e) ? e.code : 'INTERNAL';
-        process.stderr.write(`${JSON.stringify({ error: { code, message: e instanceof Error ? e.message : String(e) } })}\n`);
+        process.stderr.write(
+          `${JSON.stringify({ error: { code, message: e instanceof Error ? e.message : String(e) } })}\n`,
+        );
         process.exitCode = code === 'LOCKED' ? 3 : 2;
       },
     );

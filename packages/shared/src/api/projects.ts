@@ -112,5 +112,9 @@ export type TemplatesResponse = z.infer<typeof TemplatesResponseSchema>;
  * PUT /api/templates/:id — upsert. Built-in templates cannot be overwritten (409 `INVALID_INPUT`);
  * saving a built-in under a new id creates a custom copy.
  */
-export const PutTemplateRequestSchema = TemplateSchema.omit({ id: true, builtin: true, updatedAt: true });
+export const PutTemplateRequestSchema = TemplateSchema.omit({
+  id: true,
+  builtin: true,
+  updatedAt: true,
+});
 export type PutTemplateRequest = z.input<typeof PutTemplateRequestSchema>;

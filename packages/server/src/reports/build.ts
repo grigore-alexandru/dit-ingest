@@ -75,7 +75,8 @@ export function buildReport(input: ReportInput): SessionReport {
   if (rows.failed.count > 0) raise('red', `${String(rows.failed.count)} files failed.`);
   if (rows.unreadable.count > 0) raise('red', `${String(rows.unreadable.count)} files unreadable.`);
   for (const v of input.integrity.verifications) {
-    if (v.result === 'fail') raise('red', `Verification "${v.level}" failed (${String(v.filesFailed)} files).`);
+    if (v.result === 'fail')
+      raise('red', `Verification "${v.level}" failed (${String(v.filesFailed)} files).`);
   }
   if (input.integrity.verifications.length === 0) raise('yellow', 'No verification recorded.');
   for (const v of input.integrity.verifications) {
@@ -86,7 +87,10 @@ export function buildReport(input: ReportInput): SessionReport {
   if (problems > 0) raise('yellow', `${String(problems)} problems recorded in the log.`);
 
   const drives = new Map(input.destinations.map((d) => [d.id, d.drive]));
-  const durationMs = Math.max(0, Date.parse(input.session.finishedAtUtc) - Date.parse(input.session.startedAtUtc));
+  const durationMs = Math.max(
+    0,
+    Date.parse(input.session.finishedAtUtc) - Date.parse(input.session.startedAtUtc),
+  );
 
   return {
     schemaVersion: 1,
@@ -111,7 +115,10 @@ export function buildReport(input: ReportInput): SessionReport {
       .filter((f) => f.status === 'excluded')
       .map((f) => ({ path: f.path, reason: f.reason ?? '(no reason recorded)' })),
     problemFiles: input.files
-      .filter((f): f is typeof f & { status: 'failed' | 'unreadable' } => f.status === 'failed' || f.status === 'unreadable')
+      .filter(
+        (f): f is typeof f & { status: 'failed' | 'unreadable' } =>
+          f.status === 'failed' || f.status === 'unreadable',
+      )
       .map((f) => ({ path: f.path, status: f.status, reason: f.reason ?? '(no reason recorded)' })),
     retries: input.retries,
     accounting,

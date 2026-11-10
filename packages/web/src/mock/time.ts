@@ -29,7 +29,11 @@ export function projectDay(local: string, cutoff: string): string {
 }
 
 export function dayNumber(day: string, startDate: string): number {
-  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86_400_000) + 1;
+  return (
+    Math.round(
+      (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86_400_000,
+    ) + 1
+  );
 }
 
 /** "2026-11-05" → "05.11.2026" */
@@ -43,7 +47,20 @@ export function dayLabel(day: string, startDate: string): string {
   return `Day ${String(n).padStart(2, '0')} - ${euroDate(day)}`;
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 export function monthLabel(startDate: string): string {
   const [y, m] = startDate.split('-');

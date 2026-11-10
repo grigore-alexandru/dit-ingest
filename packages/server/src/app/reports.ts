@@ -16,7 +16,8 @@ export type ReportContext = Omit<StoredReport, 'schema'>;
 
 const dirOf = (app: App): string => nodePath.join(app.paths.dataDir, 'reports');
 const fileOf = (app: App, sessionId: string): string => {
-  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new DitError('INVALID_INPUT', 'Invalid session id', { sessionId });
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId))
+    throw new DitError('INVALID_INPUT', 'Invalid session id', { sessionId });
   return nodePath.join(dirOf(app), `${sessionId}.json`);
 };
 
@@ -60,16 +61,24 @@ function all(app: App): { stored: StoredReport; report: SessionReport }[] {
   const out = [];
   for (const n of names) {
     try {
-      const stored = JSON.parse(fs.readFileSync(nodePath.join(dirOf(app), n), 'utf8')) as StoredReport;
+      const stored = JSON.parse(
+        fs.readFileSync(nodePath.join(dirOf(app), n), 'utf8'),
+      ) as StoredReport;
       out.push({ stored, report: render(stored) });
     } catch {
       // unreadable entry: skipped
     }
   }
-  return out.sort((a, b) => b.report.session.startedAtUtc.localeCompare(a.report.session.startedAtUtc));
+  return out.sort((a, b) =>
+    b.report.session.startedAtUtc.localeCompare(a.report.session.startedAtUtc),
+  );
 }
 
-export function listReports(app: App, projectId: string | undefined, limit: number): ReportSummary[] {
+export function listReports(
+  app: App,
+  projectId: string | undefined,
+  limit: number,
+): ReportSummary[] {
   return all(app)
     .filter((x) => projectId === undefined || x.stored.projectId === projectId)
     .slice(0, limit)
@@ -92,12 +101,13 @@ export async function reportFile(
   return { body: await renderPdf(report), type: 'application/pdf' };
 }
 
-export function history(app: App, q: string | undefined, limit: number, cursor: string | undefined): HistoryResponse {
-  const terms = (q ?? '')
-    .normalize('NFC')
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
+export function history(
+  app: App,
+  q: string | undefined,
+  limit: number,
+  cursor: string | undefined,
+): HistoryResponse {
+  const terms = (q ?? '').normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean);
   const hits = all(app).filter(({ report }) => {
     const hay = [
       report.session.projectName,
@@ -124,7 +134,11 @@ async function rewrite(app: App, stored: StoredReport): Promise<SessionReport> {
 }
 
 /** `dit report <session> --narrative-file`: Claude's narrative, attached after the fact. */
-export async function attachNarrative(app: App, sessionId: string, text: string): Promise<ApiSessionReport> {
+export async function attachNarrative(
+  app: App,
+  sessionId: string,
+  text: string,
+): Promise<ApiSessionReport> {
   const stored = load(app, sessionId);
   stored.claudeNarrative = text;
   await rewrite(app, stored);
@@ -132,7 +146,11 @@ export async function attachNarrative(app: App, sessionId: string, text: string)
 }
 
 /** Adds a verification level (e.g. a later manifest re-verify) to the latest report of a project. */
-export async function appendVerification(app: App, projectId: string, v: ReportVerification): Promise<void> {
+export async function appendVerification(
+  app: App,
+  projectId: string,
+  v: ReportVerification,
+): Promise<void> {
   const latest = all(app).find((x) => x.stored.projectId === projectId);
   if (latest === undefined) return;
   latest.stored.input.integrity.verifications.push(v);

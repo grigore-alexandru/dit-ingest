@@ -32,7 +32,11 @@ export function reportBaseName(report: SessionReport): string {
 }
 
 /** Guard-checked temp file in the same dir, fsync, rename over the target. */
-async function atomicWrite(target: string, data: string | Buffer, guard: WriteGuard): Promise<void> {
+async function atomicWrite(
+  target: string,
+  data: string | Buffer,
+  guard: WriteGuard,
+): Promise<void> {
   const tmp = `${target}.${randomUUID()}.tmp`;
   guard.assertWritable(target);
   guard.assertWritable(tmp);
@@ -51,7 +55,11 @@ async function atomicWrite(target: string, data: string | Buffer, guard: WriteGu
   }
 }
 
-async function writeAll(dir: string, report: SessionReport, guard: WriteGuard): Promise<WrittenReport> {
+async function writeAll(
+  dir: string,
+  report: SessionReport,
+  guard: WriteGuard,
+): Promise<WrittenReport> {
   const baseName = reportBaseName(report);
   const out: WrittenReport = {
     baseName,
@@ -69,7 +77,11 @@ async function writeAll(dir: string, report: SessionReport, guard: WriteGuard): 
   return out;
 }
 
-export function writeReport(projectRoot: string, report: SessionReport, guard: WriteGuard): Promise<WrittenReport> {
+export function writeReport(
+  projectRoot: string,
+  report: SessionReport,
+  guard: WriteGuard,
+): Promise<WrittenReport> {
   return writeAll(reportsDir(projectRoot), report, guard);
 }
 
@@ -89,7 +101,10 @@ export async function listReports(projectRoot: string): Promise<ReportListing[]>
     throw err;
   }
   const out: ReportListing[] = [];
-  for (const n of names.filter((x) => x.endsWith('.json')).sort().reverse()) {
+  for (const n of names
+    .filter((x) => x.endsWith('.json'))
+    .sort()
+    .reverse()) {
     try {
       const report = JSON.parse(await fs.readFile(nodePath.join(dir, n), 'utf8')) as SessionReport;
       if ((report as { schemaVersion?: number }).schemaVersion !== 1) continue;
@@ -147,9 +162,18 @@ export async function attachNarrative(
   guard: WriteGuard,
 ): Promise<WrittenReport> {
   const projectRoot = nodePath.resolve(reportsDirPath, '..', '..');
-  const found = (await listReports(projectRoot)).find((l) => l.report.session.sessionId === sessionId);
+  const found = (await listReports(projectRoot)).find(
+    (l) => l.report.session.sessionId === sessionId,
+  );
   if (!found || nodePath.dirname(found.file) !== nodePath.resolve(reportsDirPath)) {
-    throw new DitError('NOT_FOUND', `No report for session ${sessionId}`, { sessionId, reportsDirPath });
+    throw new DitError('NOT_FOUND', `No report for session ${sessionId}`, {
+      sessionId,
+      reportsDirPath,
+    });
   }
-  return writeAll(nodePath.resolve(reportsDirPath), { ...found.report, claudeNarrative: text }, guard);
+  return writeAll(
+    nodePath.resolve(reportsDirPath),
+    { ...found.report, claudeNarrative: text },
+    guard,
+  );
 }

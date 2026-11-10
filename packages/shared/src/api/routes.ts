@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { EmptySchema, JobIdSchema, PlanIdSchema, ProjectIdSchema, SessionIdSchema, ThumbnailIdSchema } from './common.js';
+import {
+  EmptySchema,
+  JobIdSchema,
+  PlanIdSchema,
+  ProjectIdSchema,
+  SessionIdSchema,
+  ThumbnailIdSchema,
+} from './common.js';
 import {
   AddDestinationRequestSchema,
   AddDestinationResponseSchema,
@@ -12,7 +19,12 @@ import {
   StatusResponseSchema,
 } from './devices.js';
 import { CreateJobRequestSchema, JobSchema, VerifyRequestSchema } from './jobs.js';
-import { ApprovePlanRequestSchema, BuildPlanRequestSchema, PatchPlanRequestSchema, PlanSchema } from './plans.js';
+import {
+  ApprovePlanRequestSchema,
+  BuildPlanRequestSchema,
+  PatchPlanRequestSchema,
+  PlanSchema,
+} from './plans.js';
 import {
   CreateProjectRequestSchema,
   DeleteProjectResponseSchema,
@@ -63,9 +75,18 @@ export interface RouteDef {
 const idParam = <S extends z.ZodTypeAny>(id: S) => z.object({ id });
 
 export const API_ROUTES = {
-  getStatus: { method: 'GET', path: '/api/status', response: StatusResponseSchema, cli: 'dit status' },
+  getStatus: {
+    method: 'GET',
+    path: '/api/status',
+    response: StatusResponseSchema,
+    cli: 'dit status',
+  },
   getSources: { method: 'GET', path: '/api/sources', response: SourcesResponseSchema },
-  getDestinations: { method: 'GET', path: '/api/destinations', response: DestinationsResponseSchema },
+  getDestinations: {
+    method: 'GET',
+    path: '/api/destinations',
+    response: DestinationsResponseSchema,
+  },
   addDestination: {
     method: 'POST',
     path: '/api/destinations',
@@ -75,8 +96,18 @@ export const API_ROUTES = {
   },
 
   listProjects: { method: 'GET', path: '/api/projects', response: ProjectsResponseSchema },
-  getProject: { method: 'GET', path: '/api/projects/:id', params: idParam(ProjectIdSchema), response: ProjectSchema },
-  createProject: { method: 'POST', path: '/api/projects', body: CreateProjectRequestSchema, response: ProjectSchema },
+  getProject: {
+    method: 'GET',
+    path: '/api/projects/:id',
+    params: idParam(ProjectIdSchema),
+    response: ProjectSchema,
+  },
+  createProject: {
+    method: 'POST',
+    path: '/api/projects',
+    body: CreateProjectRequestSchema,
+    response: ProjectSchema,
+  },
   updateProject: {
     method: 'PUT',
     path: '/api/projects/:id',
@@ -91,10 +122,27 @@ export const API_ROUTES = {
     response: DeleteProjectResponseSchema,
   },
 
-  scan: { method: 'POST', path: '/api/scan', body: ScanRequestSchema, response: ScanResponseSchema, cli: 'dit scan' },
+  scan: {
+    method: 'POST',
+    path: '/api/scan',
+    body: ScanRequestSchema,
+    response: ScanResponseSchema,
+    cli: 'dit scan',
+  },
 
-  buildPlan: { method: 'POST', path: '/api/plans', body: BuildPlanRequestSchema, response: PlanSchema, cli: 'dit plan' },
-  getPlan: { method: 'GET', path: '/api/plans/:id', params: idParam(PlanIdSchema), response: PlanSchema },
+  buildPlan: {
+    method: 'POST',
+    path: '/api/plans',
+    body: BuildPlanRequestSchema,
+    response: PlanSchema,
+    cli: 'dit plan',
+  },
+  getPlan: {
+    method: 'GET',
+    path: '/api/plans/:id',
+    params: idParam(PlanIdSchema),
+    response: PlanSchema,
+  },
   editPlan: {
     method: 'PATCH',
     path: '/api/plans/:id',
@@ -111,15 +159,56 @@ export const API_ROUTES = {
     cli: 'dit approve',
   },
 
-  createJob: { method: 'POST', path: '/api/jobs', body: CreateJobRequestSchema, response: JobSchema, cli: 'dit run' },
-  getJob: { method: 'GET', path: '/api/jobs/:id', params: idParam(JobIdSchema), response: JobSchema },
-  pauseJob: { method: 'POST', path: '/api/jobs/:id/pause', params: idParam(JobIdSchema), body: EmptySchema, response: JobSchema },
-  resumeJob: { method: 'POST', path: '/api/jobs/:id/resume', params: idParam(JobIdSchema), body: EmptySchema, response: JobSchema },
-  cancelJob: { method: 'POST', path: '/api/jobs/:id/cancel', params: idParam(JobIdSchema), body: EmptySchema, response: JobSchema },
+  createJob: {
+    method: 'POST',
+    path: '/api/jobs',
+    body: CreateJobRequestSchema,
+    response: JobSchema,
+    cli: 'dit run',
+  },
+  getJob: {
+    method: 'GET',
+    path: '/api/jobs/:id',
+    params: idParam(JobIdSchema),
+    response: JobSchema,
+  },
+  pauseJob: {
+    method: 'POST',
+    path: '/api/jobs/:id/pause',
+    params: idParam(JobIdSchema),
+    body: EmptySchema,
+    response: JobSchema,
+  },
+  resumeJob: {
+    method: 'POST',
+    path: '/api/jobs/:id/resume',
+    params: idParam(JobIdSchema),
+    body: EmptySchema,
+    response: JobSchema,
+  },
+  cancelJob: {
+    method: 'POST',
+    path: '/api/jobs/:id/cancel',
+    params: idParam(JobIdSchema),
+    body: EmptySchema,
+    response: JobSchema,
+  },
 
-  verify: { method: 'POST', path: '/api/verify', body: VerifyRequestSchema, response: JobSchema, cli: 'dit verify' },
+  verify: {
+    method: 'POST',
+    path: '/api/verify',
+    body: VerifyRequestSchema,
+    response: JobSchema,
+    cli: 'dit verify',
+  },
 
-  proposeSync: { method: 'POST', path: '/api/sync', body: SyncRequestSchema, response: SyncProposalSchema, cli: 'dit sync' },
+  proposeSync: {
+    method: 'POST',
+    path: '/api/sync',
+    body: SyncRequestSchema,
+    response: SyncProposalSchema,
+    cli: 'dit sync',
+  },
   approveSync: {
     method: 'POST',
     path: '/api/sync/:id/approve',
@@ -128,7 +217,12 @@ export const API_ROUTES = {
     response: JobSchema,
   },
 
-  listReports: { method: 'GET', path: '/api/reports', query: ReportsQuerySchema, response: ReportsResponseSchema },
+  listReports: {
+    method: 'GET',
+    path: '/api/reports',
+    query: ReportsQuerySchema,
+    response: ReportsResponseSchema,
+  },
   getReport: {
     method: 'GET',
     path: '/api/reports/:id',
@@ -145,13 +239,33 @@ export const API_ROUTES = {
     cli: 'dit report --narrative-file',
   },
   /** Rendered report file (text/html, application/pdf, application/json). */
-  getReportFile: { method: 'GET', path: '/api/reports/:id/files/:kind', params: ReportFileParamsSchema, response: 'binary' },
-  getHistory: { method: 'GET', path: '/api/history', query: HistoryQuerySchema, response: HistoryResponseSchema },
+  getReportFile: {
+    method: 'GET',
+    path: '/api/reports/:id/files/:kind',
+    params: ReportFileParamsSchema,
+    response: 'binary',
+  },
+  getHistory: {
+    method: 'GET',
+    path: '/api/history',
+    query: HistoryQuerySchema,
+    response: HistoryResponseSchema,
+  },
 
   getRegistryCards: { method: 'GET', path: '/api/registry/cards', response: CardsResponseSchema },
-  getRegistryDrives: { method: 'GET', path: '/api/registry/drives', response: DrivesResponseSchema },
+  getRegistryDrives: {
+    method: 'GET',
+    path: '/api/registry/drives',
+    response: DrivesResponseSchema,
+  },
 
-  eject: { method: 'POST', path: '/api/eject', body: EjectRequestSchema, response: EjectResponseSchema, cli: 'dit eject' },
+  eject: {
+    method: 'POST',
+    path: '/api/eject',
+    body: EjectRequestSchema,
+    response: EjectResponseSchema,
+    cli: 'dit eject',
+  },
 
   listTemplates: { method: 'GET', path: '/api/templates', response: TemplatesResponseSchema },
   putTemplate: {
@@ -163,7 +277,12 @@ export const API_ROUTES = {
   },
 
   /** image/jpeg (embedded RAW preview / video frame), `Cache-Control: private, max-age=86400`. */
-  getThumbnail: { method: 'GET', path: '/api/thumbnails/:id', params: idParam(ThumbnailIdSchema), response: 'binary' },
+  getThumbnail: {
+    method: 'GET',
+    path: '/api/thumbnails/:id',
+    params: idParam(ThumbnailIdSchema),
+    response: 'binary',
+  },
 } as const satisfies Record<string, RouteDef>;
 
 export type ApiRouteName = keyof typeof API_ROUTES;

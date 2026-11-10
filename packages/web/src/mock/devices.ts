@@ -20,7 +20,10 @@ export const DRIVE_T7 = mockUuid('drive-t7') as DriveId;
 export const DRIVE_LACIE = mockUuid('drive-lacie') as DriveId;
 export const DRIVE_RAID = mockUuid('drive-raid') as DriveId;
 
-function volume(v: Partial<VolumeInfo> & Pick<VolumeInfo, 'volumeKey' | 'label' | 'kind' | 'capacityBytes' | 'freeBytes'>): VolumeInfo {
+function volume(
+  v: Partial<VolumeInfo> &
+    Pick<VolumeInfo, 'volumeKey' | 'label' | 'kind' | 'capacityBytes' | 'freeBytes'>,
+): VolumeInfo {
   return {
     mountPath: `/Volumes/${v.label ?? 'Untitled'}`,
     fsType: 'exfat',
@@ -91,8 +94,12 @@ function sonyCatalog(): CatalogFile[] {
       t += Math.floor(300_000 + r() * 1800_000);
       const base = `C0${String(clip++)}`;
       const group = `sony-${base}`;
-      out.push(file(`PRIVATE/M4ROOT/CLIP/${base}.MP4`, 180e6 + r() * 1.6e9, 'video', 'primary', group, t));
-      out.push(file(`PRIVATE/M4ROOT/CLIP/${base}M01.XML`, 2400 + r() * 400, 'video', 'sidecar', group, t));
+      out.push(
+        file(`PRIVATE/M4ROOT/CLIP/${base}.MP4`, 180e6 + r() * 1.6e9, 'video', 'primary', group, t),
+      );
+      out.push(
+        file(`PRIVATE/M4ROOT/CLIP/${base}M01.XML`, 2400 + r() * 400, 'video', 'sidecar', group, t),
+      );
       out.push({
         ...file(`PRIVATE/M4ROOT/SUB/${base}S03.MP4`, 18e6 + r() * 40e6, 'video', 'proxy', group, t),
         exclude: { reason: 'proxy', detail: 'Sony sub-clip proxy (S03)' },
@@ -143,11 +150,46 @@ function goproCatalog(): CatalogFile[] {
   const add = (t: number | null, conf: TimeConfidence) => {
     const id = String(n++).padStart(4, '0');
     const group = `gopro-${id}`;
-    const base = { cameraKey: 'gopro-hero12-c34', timeSource: 'video-local' as const, confidence: conf, groupKey: group };
+    const base = {
+      cameraKey: 'gopro-hero12-c34',
+      timeSource: 'video-local' as const,
+      confidence: conf,
+      groupKey: group,
+    };
     const size = 1.2e9 + r() * 2.8e9;
-    out.push({ ...base, key: `gopro:GX01${id}.MP4`, sourcePath: `DCIM/100GOPRO/GX01${id}.MP4`, name: `GX01${id}.MP4`, size: Math.round(size), category: 'video', role: 'primary', cameraClockMs: t, exclude: null });
-    out.push({ ...base, key: `gopro:GL01${id}.LRV`, sourcePath: `DCIM/100GOPRO/GL01${id}.LRV`, name: `GL01${id}.LRV`, size: Math.round(size / 9), category: 'video', role: 'proxy', cameraClockMs: t, exclude: { reason: 'proxy', detail: 'GoPro low-resolution proxy (.LRV)' } });
-    out.push({ ...base, key: `gopro:GX01${id}.THM`, sourcePath: `DCIM/100GOPRO/GX01${id}.THM`, name: `GX01${id}.THM`, size: 9_000, category: 'other', role: 'thumbnail', cameraClockMs: t, exclude: { reason: 'thumbnail', detail: 'GoPro thumbnail (.THM)' } });
+    out.push({
+      ...base,
+      key: `gopro:GX01${id}.MP4`,
+      sourcePath: `DCIM/100GOPRO/GX01${id}.MP4`,
+      name: `GX01${id}.MP4`,
+      size: Math.round(size),
+      category: 'video',
+      role: 'primary',
+      cameraClockMs: t,
+      exclude: null,
+    });
+    out.push({
+      ...base,
+      key: `gopro:GL01${id}.LRV`,
+      sourcePath: `DCIM/100GOPRO/GL01${id}.LRV`,
+      name: `GL01${id}.LRV`,
+      size: Math.round(size / 9),
+      category: 'video',
+      role: 'proxy',
+      cameraClockMs: t,
+      exclude: { reason: 'proxy', detail: 'GoPro low-resolution proxy (.LRV)' },
+    });
+    out.push({
+      ...base,
+      key: `gopro:GX01${id}.THM`,
+      sourcePath: `DCIM/100GOPRO/GX01${id}.THM`,
+      name: `GX01${id}.THM`,
+      size: 9_000,
+      category: 'other',
+      role: 'thumbnail',
+      cameraClockMs: t,
+      exclude: { reason: 'thumbnail', detail: 'GoPro thumbnail (.THM)' },
+    });
   };
   for (const day of ['2026-11-05', '2026-11-06', '2026-11-07']) {
     let t = utc(`${day}T10:30:00`);
@@ -169,11 +211,44 @@ function djiCatalog(): CatalogFile[] {
   for (let i = 1; i <= 8; i++) {
     t += Math.floor(240_000 + r() * 900_000);
     const id = String(i).padStart(4, '0');
-    const base = { cameraKey: 'dji-fc8482', timeSource: 'gps' as const, confidence: 'high' as const, groupKey: `dji-${id}`, cameraClockMs: t };
+    const base = {
+      cameraKey: 'dji-fc8482',
+      timeSource: 'gps' as const,
+      confidence: 'high' as const,
+      groupKey: `dji-${id}`,
+      cameraClockMs: t,
+    };
     const size = 600e6 + r() * 1.4e9;
-    out.push({ ...base, key: `dji:DJI_${id}.MP4`, sourcePath: `DJI_${id}.MP4`, name: `DJI_${id}.MP4`, size: Math.round(size), category: 'video', role: 'primary', exclude: null });
-    out.push({ ...base, key: `dji:DJI_${id}.SRT`, sourcePath: `DJI_${id}.SRT`, name: `DJI_${id}.SRT`, size: 40_000, category: 'video', role: 'sidecar', exclude: null });
-    out.push({ ...base, key: `dji:DJI_${id}.LRF`, sourcePath: `DJI_${id}.LRF`, name: `DJI_${id}.LRF`, size: Math.round(size / 10), category: 'video', role: 'proxy', exclude: { reason: 'proxy', detail: 'DJI low-resolution proxy (.LRF)' } });
+    out.push({
+      ...base,
+      key: `dji:DJI_${id}.MP4`,
+      sourcePath: `DJI_${id}.MP4`,
+      name: `DJI_${id}.MP4`,
+      size: Math.round(size),
+      category: 'video',
+      role: 'primary',
+      exclude: null,
+    });
+    out.push({
+      ...base,
+      key: `dji:DJI_${id}.SRT`,
+      sourcePath: `DJI_${id}.SRT`,
+      name: `DJI_${id}.SRT`,
+      size: 40_000,
+      category: 'video',
+      role: 'sidecar',
+      exclude: null,
+    });
+    out.push({
+      ...base,
+      key: `dji:DJI_${id}.LRF`,
+      sourcePath: `DJI_${id}.LRF`,
+      name: `DJI_${id}.LRF`,
+      size: Math.round(size / 10),
+      category: 'video',
+      role: 'proxy',
+      exclude: { reason: 'proxy', detail: 'DJI low-resolution proxy (.LRF)' },
+    });
   }
   return out;
 }
@@ -186,7 +261,9 @@ function summarize(catalog: CatalogFile[]): Source['scan'] {
     c.bytes += f.size;
     cats.set(f.category, c);
   }
-  const times = catalog.map((f) => f.cameraClockMs).filter((t): t is number => t !== null && t > utc('2010-01-01T00:00:00'));
+  const times = catalog
+    .map((f) => f.cameraClockMs)
+    .filter((t): t is number => t !== null && t > utc('2010-01-01T00:00:00'));
   const local = (ms: number) => new Date(ms).toISOString().slice(0, 19);
   return {
     state: 'scanned',
@@ -214,10 +291,23 @@ export function mockSources(): MockSourceDef[] {
   return [
     makeSource(
       {
-        volume: volume({ volumeKey: 'disk4s1', label: 'Untitled', kind: 'sd-card', capacityBytes: 128 * GB, freeBytes: 31 * GB, volumeSerial: '5A1C-2E07' }),
+        volume: volume({
+          volumeKey: 'disk4s1',
+          label: 'Untitled',
+          kind: 'sd-card',
+          capacityBytes: 128 * GB,
+          freeBytes: 31 * GB,
+          volumeSerial: '5A1C-2E07',
+        }),
         sourceKind: 'card',
         folderPath: null,
-        card: { cardId: mockUuid('card-07') as CardId, generation: 2, recognition: 'same-new-files', shortLabel: 'CARD-07', health: 'single-copy' },
+        card: {
+          cardId: mockUuid('card-07') as CardId,
+          generation: 2,
+          recognition: 'same-new-files',
+          shortLabel: 'CARD-07',
+          health: 'single-copy',
+        },
         readerName: 'SanDisk Extreme PRO SD UHS-II',
         cameras: ['Sony A6400'],
       },
@@ -226,10 +316,23 @@ export function mockSources(): MockSourceDef[] {
     ),
     makeSource(
       {
-        volume: volume({ volumeKey: 'disk5s1', label: 'GOPRO', kind: 'sd-card', capacityBytes: 64 * GB, freeBytes: 19 * GB, volumeSerial: '33E1-90AB' }),
+        volume: volume({
+          volumeKey: 'disk5s1',
+          label: 'GOPRO',
+          kind: 'sd-card',
+          capacityBytes: 64 * GB,
+          freeBytes: 19 * GB,
+          volumeSerial: '33E1-90AB',
+        }),
         sourceKind: 'card',
         folderPath: null,
-        card: { cardId: mockUuid('card-12') as CardId, generation: 1, recognition: 'unknown', shortLabel: 'CARD-12', health: 'incomplete' },
+        card: {
+          cardId: mockUuid('card-12') as CardId,
+          generation: 1,
+          recognition: 'unknown',
+          shortLabel: 'CARD-12',
+          health: 'incomplete',
+        },
         readerName: 'Lexar RW510 microSD',
         cameras: ['GoPro HERO12 Black'],
       },
@@ -238,7 +341,19 @@ export function mockSources(): MockSourceDef[] {
     ),
     makeSource(
       {
-        volume: volume({ volumeKey: 'disk3s5', label: 'Macintosh HD', kind: 'internal-laptop', capacityBytes: 1 * TB, freeBytes: 212 * GB, fsType: 'apfs', fsTypeRaw: 'apfs', removable: false, internal: true, busProtocol: 'Apple Fabric', mountPath: '/' }),
+        volume: volume({
+          volumeKey: 'disk3s5',
+          label: 'Macintosh HD',
+          kind: 'internal-laptop',
+          capacityBytes: 1 * TB,
+          freeBytes: 212 * GB,
+          fsType: 'apfs',
+          fsTypeRaw: 'apfs',
+          removable: false,
+          internal: true,
+          busProtocol: 'Apple Fabric',
+          mountPath: '/',
+        }),
         sourceKind: 'folder',
         folderPath: '/Users/dit/Downloads/Mini 4 Pro export',
         card: null,
@@ -258,11 +373,19 @@ export interface MockDestinationDef {
 }
 
 export function mockDestinations(): MockDestinationDef[] {
-  const projects = [{ projectId: mockUuid('project-lisbon') as never, folderName: 'Trip - Lisbon - November 2026' }];
+  const projects = [
+    { projectId: mockUuid('project-lisbon') as never, folderName: 'Trip - Lisbon - November 2026' },
+  ];
   return [
     {
       destination: {
-        volume: volume({ volumeKey: 'disk6s2', label: 'T7 Shield', kind: 'ssd', capacityBytes: 2 * TB, freeBytes: 1.12 * TB }),
+        volume: volume({
+          volumeKey: 'disk6s2',
+          label: 'T7 Shield',
+          kind: 'ssd',
+          capacityBytes: 2 * TB,
+          freeBytes: 1.12 * TB,
+        }),
         driveId: DRIVE_T7,
         name: 'T7 Shield 2TB',
         connected: true,
@@ -275,7 +398,13 @@ export function mockDestinations(): MockDestinationDef[] {
     },
     {
       destination: {
-        volume: volume({ volumeKey: 'disk7s2', label: 'LaCie', kind: 'hdd', capacityBytes: 4 * TB, freeBytes: 2.71 * TB }),
+        volume: volume({
+          volumeKey: 'disk7s2',
+          label: 'LaCie',
+          kind: 'hdd',
+          capacityBytes: 4 * TB,
+          freeBytes: 2.71 * TB,
+        }),
         driveId: DRIVE_LACIE,
         name: 'LaCie Rugged 4TB',
         connected: true,

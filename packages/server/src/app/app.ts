@@ -30,7 +30,11 @@ import type {
 } from '@dit/shared';
 import { systemClock, type Clock } from '../clock/index.js';
 import { loadConfig, resolveAppPaths, type AppConfig, type AppPaths } from '../config/index.js';
-import { createDeviceService, type DeviceEntry, type DeviceService } from '../devices/device-service.js';
+import {
+  createDeviceService,
+  type DeviceEntry,
+  type DeviceService,
+} from '../devices/device-service.js';
 import { createDriveFile, readDriveFile } from '../devices/drive-file.js';
 import { createWriteGuard, type WriteGuard } from '../devices/write-guard.js';
 import { DitError } from '../errors/index.js';
@@ -38,7 +42,12 @@ import { xxh128Hex } from '../hash/index.js';
 import type { AppLogger } from '../log/index.js';
 import { MetadataReader, loadCameraNames } from '../metadata/index.js';
 import type { MhlCreator } from '../mhl/index.js';
-import { BUILTIN_TEMPLATES, parseTemplate, projectMonthLabel, type FolderTemplate } from '../naming/index.js';
+import {
+  BUILTIN_TEMPLATES,
+  parseTemplate,
+  projectMonthLabel,
+  type FolderTemplate,
+} from '../naming/index.js';
 import { createNotifier, type Notifier } from '../notify/index.js';
 import { getPlatformProvider, type PlatformProvider, type SleepHandle } from '../platform/index.js';
 import {
@@ -68,7 +77,11 @@ import { AppPersistence } from './persist.js';
 import { autoResume, restoreAtStartup } from './resume.js';
 
 /** Server event without the per-connection fields (`seq`, `at`), which the WS hub adds. */
-export type AppEvent = ServerEvent extends infer E ? (E extends ServerEvent ? Omit<E, 'seq' | 'at'> : never) : never;
+export type AppEvent = ServerEvent extends infer E
+  ? E extends ServerEvent
+    ? Omit<E, 'seq' | 'at'>
+    : never
+  : never;
 
 export interface AppOptions {
   paths?: AppPaths;
@@ -139,7 +152,11 @@ const NOT_SCANNED: ScanInfo = {
   error: null,
 };
 
-const TEMPLATE_WORD: Record<ProjectSettings['template'], string> = { trip: 'Trip', event: 'Event', project: 'Project' };
+const TEMPLATE_WORD: Record<ProjectSettings['template'], string> = {
+  trip: 'Trip',
+  event: 'Event',
+  project: 'Project',
+};
 
 /**
  * The engine process: owns configuration, the device service and write guard, the catalog and drive
@@ -188,10 +205,18 @@ export class App {
     this.state = new StateStore(nodePath.join(this.paths.dataDir, 'state.json'), this.guard);
     folderSources = () => this.state.get().folderSources;
     this.persist = new AppPersistence(this.paths.dataDir, this.guard);
-    this.catalog = Catalog.open({ path: this.paths.catalogDb, guard: this.guard, clock: this.clock });
-    const identity = createJsonIdentityStore(nodePath.join(this.paths.dataDir, 'cards.json'), this.guard, (card) => {
-      this.catalog.cards.save(card);
+    this.catalog = Catalog.open({
+      path: this.paths.catalogDb,
+      guard: this.guard,
+      clock: this.clock,
     });
+    const identity = createJsonIdentityStore(
+      nodePath.join(this.paths.dataDir, 'cards.json'),
+      this.guard,
+      (card) => {
+        this.catalog.cards.save(card);
+      },
+    );
     this.devices = createDeviceService({
       provider: this.provider,
       identity: { store: identity, hashHex: xxh128Hex },
@@ -218,7 +243,10 @@ export class App {
     try {
       await app.devices.start();
     } catch (e) {
-      app.logger.warn({ err: (e as Error).message }, 'volume listing failed; continuing with folder sources only');
+      app.logger.warn(
+        { err: (e as Error).message },
+        'volume listing failed; continuing with folder sources only',
+      );
     }
     await restoreAtStartup(app);
     return app;
@@ -226,7 +254,8 @@ export class App {
 
   async close(): Promise<void> {
     for (const r of this.jobs.values()) {
-      if (r.job.state === 'running' && r.control !== null) await r.control.pause().catch(() => undefined);
+      if (r.job.state === 'running' && r.control !== null)
+        await r.control.pause().catch(() => undefined);
     }
     this.devices.stop();
     await this.metadata.end().catch(() => undefined);
@@ -253,7 +282,9 @@ export class App {
         if (s) this.emit({ type: 'source.attached', source: s });
         await autoResume(this);
       } else if (type === 'destination-connected') {
-        const d = (await this.destinations()).find((x) => x.volume?.volumeKey === entry.volume.volumeKey);
+        const d = (await this.destinations()).find(
+          (x) => x.volume?.volumeKey === entry.volume.volumeKey,
+        );
         if (d) this.emit({ type: 'destination.attached', destination: d });
         await autoResume(this);
       } else {
@@ -286,7 +317,14 @@ export class App {
       .map((p) => {
         const key = folderSourceKey(p);
         const label = nodePath.basename(p) || p;
-        return { volumeKey: key, kind: 'folder', root: p, label, volume: volumeForFolder(p, key, label, vols), entry: null };
+        return {
+          volumeKey: key,
+          kind: 'folder',
+          root: p,
+          label,
+          volume: volumeForFolder(p, key, label, vols),
+          entry: null,
+        };
       });
     return [...cards, ...folders];
   }
@@ -327,7 +365,13 @@ export class App {
     const out: DestRuntime[] = [];
     for (const e of this.devices.list()) {
       if (e.role !== 'destination' || e.drive === null) continue;
-      out.push({ driveId: e.drive.driveId, name: e.drive.name, root: e.volume.mountPath, volume: e.volume, isFolder: false });
+      out.push({
+        driveId: e.drive.driveId,
+        name: e.drive.name,
+        root: e.volume.mountPath,
+        volume: e.volume,
+        isFolder: false,
+      });
     }
     for (const p of this.state.get().folderDestinations) {
       let drive;
@@ -416,7 +460,8 @@ export class App {
     } catch {
       throw new DitError('NOT_FOUND', 'Destination folder does not exist', { path: abs });
     }
-    if (!st.isDirectory()) throw new DitError('INVALID_INPUT', 'Destination must be a folder', { path: abs });
+    if (!st.isDirectory())
+      throw new DitError('INVALID_INPUT', 'Destination must be a folder', { path: abs });
     this.guard.assertWritable(nodePath.join(abs, '_DIT')); // G1: never a source
     let drive = await readDriveFile(abs);
     drive ??= await createDriveFile(
@@ -432,7 +477,8 @@ export class App {
     }
     if (isVolumeRoot) await this.devices.refresh();
     const found = (await this.destinations()).find((d) => d.driveId === drive.driveId);
-    if (found === undefined) throw new DitError('INTERNAL', 'Destination not visible after registration', { path: abs });
+    if (found === undefined)
+      throw new DitError('INTERNAL', 'Destination not visible after registration', { path: abs });
     this.emit({ type: 'destination.attached', destination: found });
     return found;
   }
@@ -472,7 +518,10 @@ export class App {
 
   // ------------------------------------------------------------------------------------------- scan
 
-  async scan(volumeKeys: readonly string[] | undefined, folderPaths: readonly string[] | undefined): Promise<Source[]> {
+  async scan(
+    volumeKeys: readonly string[] | undefined,
+    folderPaths: readonly string[] | undefined,
+  ): Promise<Source[]> {
     for (const p of folderPaths ?? []) {
       const abs = nodePath.resolve(p);
       let st;
@@ -481,10 +530,22 @@ export class App {
       } catch {
         throw new DitError('NOT_FOUND', 'Folder does not exist', { path: abs });
       }
-      if (!st.isDirectory()) throw new DitError('INVALID_INPUT', 'Folder source must be a directory', { path: abs });
+      if (!st.isDirectory())
+        throw new DitError('INVALID_INPUT', 'Folder source must be a directory', { path: abs });
       const dests = await this.destRuntimes();
-      if (dests.some((d) => abs === d.root || abs.startsWith(d.root + nodePath.sep) || d.root.startsWith(abs + nodePath.sep)))
-        throw new DitError('DESTINATION_IS_SOURCE', 'A folder source cannot overlap a destination', { path: abs });
+      if (
+        dests.some(
+          (d) =>
+            abs === d.root ||
+            abs.startsWith(d.root + nodePath.sep) ||
+            d.root.startsWith(abs + nodePath.sep),
+        )
+      )
+        throw new DitError(
+          'DESTINATION_IS_SOURCE',
+          'A folder source cannot overlap a destination',
+          { path: abs },
+        );
       if (!this.state.get().folderSources.includes(abs)) {
         this.state.update((s) => {
           s.folderSources.push(abs);
@@ -499,7 +560,10 @@ export class App {
       volumeKeys !== undefined && volumeKeys.length > 0
         ? volumeKeys.map((k) => {
             const s = all.find((x) => x.volumeKey === k);
-            if (s === undefined) throw new DitError('NOT_FOUND', 'No attached source with this volume key', { volumeKey: k });
+            if (s === undefined)
+              throw new DitError('NOT_FOUND', 'No attached source with this volume key', {
+                volumeKey: k,
+              });
             return s;
           })
         : (folderPaths?.length ?? 0) > 0
@@ -512,12 +576,18 @@ export class App {
   }
 
   async #scanOne(s: SourceRuntime): Promise<void> {
-    this.#scans.set(s.volumeKey, { ...(this.#scans.get(s.volumeKey) ?? NOT_SCANNED), state: 'scanning' });
+    this.#scans.set(s.volumeKey, {
+      ...(this.#scans.get(s.volumeKey) ?? NOT_SCANNED),
+      state: 'scanning',
+    });
     this.emit({ type: 'source.updated', source: this.#toSource(s) });
     try {
       if (s.kind === 'card') {
         await this.devices.identifyCard(s.volumeKey).catch((e: unknown) => {
-          this.logger.warn({ err: (e as Error).message, volumeKey: s.volumeKey }, 'card identification failed');
+          this.logger.warn(
+            { err: (e as Error).message, volumeKey: s.volumeKey },
+            'card identification failed',
+          );
         });
       }
       const res = await scanSource(s.root);
@@ -525,22 +595,44 @@ export class App {
       const acc = scanAccounting(res.entries, cls);
       const byCategory = (['photo', 'video', 'audio', 'other'] as const)
         .map((category) => {
-          const list = res.entries.filter((_, i) => cls[i]?.excludeReason === undefined && cls[i]?.category === category);
+          const list = res.entries.filter(
+            (_, i) => cls[i]?.excludeReason === undefined && cls[i]?.category === category,
+          );
           return { category, files: list.length, bytes: list.reduce((n, e) => n + e.sizeBytes, 0) };
         })
         .filter((c) => c.files > 0);
       const media = res.entries.filter((_, i) => {
         const c = cls[i];
-        return c !== undefined && c.excludeReason === undefined && c.role === 'primary' && (c.category === 'photo' || c.category === 'video');
+        return (
+          c !== undefined &&
+          c.excludeReason === undefined &&
+          c.role === 'primary' &&
+          (c.category === 'photo' || c.category === 'video')
+        );
       });
-      const sample = media.length <= 400 ? media : media.filter((_, i) => i % Math.ceil(media.length / 200) === 0);
-      const meta = sample.length === 0 ? [] : await this.metadata.readMetadata(sample.map((e) => e.absPath));
-      const cameras = [...new Set(meta.flatMap((m) => (m.model === null ? [] : [[m.make, m.model].filter(Boolean).join(' ')])))];
+      const sample =
+        media.length <= 400
+          ? media
+          : media.filter((_, i) => i % Math.ceil(media.length / 200) === 0);
+      const meta =
+        sample.length === 0 ? [] : await this.metadata.readMetadata(sample.map((e) => e.absPath));
+      const cameras = [
+        ...new Set(
+          meta.flatMap((m) =>
+            m.model === null ? [] : [[m.make, m.model].filter(Boolean).join(' ')],
+          ),
+        ),
+      ];
       const times = meta
         .map((m) => m.dateTimeOriginal ?? m.keysCreationDate ?? m.quickTimeCreateDate)
         .flatMap((t) => {
-          const mm = t === null ? null : /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(t);
-          return mm === null ? [] : [`${mm[1] ?? ''}-${mm[2] ?? ''}-${mm[3] ?? ''}T${mm[4] ?? ''}:${mm[5] ?? ''}:${mm[6] ?? ''}`];
+          const mm =
+            t === null ? null : /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(t);
+          return mm === null
+            ? []
+            : [
+                `${mm[1] ?? ''}-${mm[2] ?? ''}-${mm[3] ?? ''}T${mm[4] ?? ''}:${mm[5] ?? ''}:${mm[6] ?? ''}`,
+              ];
         })
         .sort();
       this.#scans.set(s.volumeKey, {
@@ -552,7 +644,8 @@ export class App {
         firstCaptureLocal: times[0] ?? null,
         lastCaptureLocal: times[times.length - 1] ?? null,
         scannedAt: this.now(),
-        error: res.errors.length > 0 ? `${String(res.errors.length)} entries could not be read` : null,
+        error:
+          res.errors.length > 0 ? `${String(res.errors.length)} entries could not be read` : null,
       });
     } catch (e) {
       this.#scans.set(s.volumeKey, { ...NOT_SCANNED, state: 'error', error: (e as Error).message });
@@ -606,7 +699,8 @@ export class App {
 
   async listProjects(): Promise<Project[]> {
     const out: Project[] = [];
-    for (const p of this.state.get().projects) out.push(await this.toApiProject(p.settings.projectId));
+    for (const p of this.state.get().projects)
+      out.push(await this.toApiProject(p.settings.projectId));
     return out;
   }
 
@@ -630,11 +724,19 @@ export class App {
     this.state.update((s) => {
       s.projects.push({ settings, templateId: req.templateId, createdAt: now, updatedAt: now });
     });
-    this.catalog.projects.save({ projectId: settings.projectId, name: settings.name, template: settings.template, createdAt: now });
+    this.catalog.projects.save({
+      projectId: settings.projectId,
+      name: settings.name,
+      template: settings.template,
+      createdAt: now,
+    });
     return this.toApiProject(settings.projectId);
   }
 
-  async updateProject(id: string, req: UpdateProjectRequest & { templateId: string }): Promise<Project> {
+  async updateProject(
+    id: string,
+    req: UpdateProjectRequest & { templateId: string },
+  ): Promise<Project> {
     const prev = this.#project(id);
     const { templateId, ...rest } = req;
     const settings = { ...rest, projectId: prev.settings.projectId } as ProjectSettings;
@@ -662,24 +764,27 @@ export class App {
 
   templates(): Template[] {
     const at = '2026-11-01T00:00:00.000Z' as IsoUtc;
-    const builtin = (Object.keys(BUILTIN_TEMPLATES) as ProjectSettings['template'][]).map((kind): Template => {
-      const t = BUILTIN_TEMPLATES[kind];
-      return {
-        id: `builtin-${kind}`,
-        kind,
-        name: TEMPLATE_WORD[kind],
-        builtin: true,
-        rootPattern: t.root.segment,
-        tree: chainToTree(t.root.children),
-        fileNamePattern: '{YYYYMMDD}_{HHMMSS}_{Camera}_{OriginalName}.{ext}',
-        updatedAt: at,
-      };
-    });
+    const builtin = (Object.keys(BUILTIN_TEMPLATES) as ProjectSettings['template'][]).map(
+      (kind): Template => {
+        const t = BUILTIN_TEMPLATES[kind];
+        return {
+          id: `builtin-${kind}`,
+          kind,
+          name: TEMPLATE_WORD[kind],
+          builtin: true,
+          rootPattern: t.root.segment,
+          tree: chainToTree(t.root.children),
+          fileNamePattern: '{YYYYMMDD}_{HHMMSS}_{Camera}_{OriginalName}.{ext}',
+          updatedAt: at,
+        };
+      },
+    );
     return [...builtin, ...this.state.get().templates];
   }
 
   putTemplate(id: string, body: PutTemplateRequest): Template {
-    if (id.startsWith('builtin-')) throw new DitError('INVALID_INPUT', 'Built-in templates cannot be overwritten', { id });
+    if (id.startsWith('builtin-'))
+      throw new DitError('INVALID_INPUT', 'Built-in templates cannot be overwritten', { id });
     const t: Template = { ...body, id, builtin: false, updatedAt: this.now() };
     templateFromApi(t); // validates
     this.state.update((s) => {
@@ -737,21 +842,34 @@ export class App {
     projectId: string;
     sources: string[];
     destinations: string[];
-    overrides?: { [K in 'zones' | 'cameraClocks' | 'dayCutoff' | 'renameFiles']?: ProjectSettings[K] | undefined } | undefined;
+    overrides?:
+      | {
+          [K in 'zones' | 'cameraClocks' | 'dayCutoff' | 'renameFiles']?:
+            ProjectSettings[K] | undefined;
+        }
+      | undefined;
   }): Promise<ApiPlan> {
     const stored = this.#project(req.projectId);
-    const defined = Object.fromEntries(Object.entries(req.overrides ?? {}).filter(([, v]) => v !== undefined));
+    const defined = Object.fromEntries(
+      Object.entries(req.overrides ?? {}).filter(([, v]) => v !== undefined),
+    );
     const project: ProjectSettings = { ...stored.settings, ...defined };
     const all = this.sourceRuntimes();
     const sources = req.sources.map((k) => {
       const s = all.find((x) => x.volumeKey === k);
-      if (s === undefined) throw new DitError('NOT_FOUND', 'No attached source with this volume key', { volumeKey: k });
+      if (s === undefined)
+        throw new DitError('NOT_FOUND', 'No attached source with this volume key', {
+          volumeKey: k,
+        });
       return s;
     });
     const connected = await this.destRuntimes();
     const dests = req.destinations.map((id) => {
       const d = connected.find((x) => x.driveId === id);
-      if (d === undefined) throw new DitError('DESTINATION_GONE', 'Destination drive is not connected', { driveId: id });
+      if (d === undefined)
+        throw new DitError('DESTINATION_GONE', 'Destination drive is not connected', {
+          driveId: id,
+        });
       return d;
     });
     for (const d of dests) await this.openRegistry(d);
@@ -803,13 +921,17 @@ export class App {
   }
 
   #rememberThumbs(plan: PlannerPlan | FrozenPlan): void {
-    for (const it of plan.items) if (it.thumbnailId !== null) this.#thumbs.set(it.thumbnailId, it.sourceAbsPath);
+    for (const it of plan.items)
+      if (it.thumbnailId !== null) this.#thumbs.set(it.thumbnailId, it.sourceAbsPath);
   }
 
   editPlan(id: string, body: PatchPlanRequest): ApiPlan {
     const e = this.planEntry(id);
     if (e.meta.state !== 'draft' || e.plan.approval !== null)
-      throw new DitError('PLAN_NOT_APPROVABLE', 'Only a draft plan can be edited', { planId: id, state: e.meta.state });
+      throw new DitError('PLAN_NOT_APPROVABLE', 'Only a draft plan can be edited', {
+        planId: id,
+        state: e.meta.state,
+      });
     const edits = body.edits.flatMap((x) => toDomainEdits(x));
     e.plan = applyEdits(e.plan as PlannerPlan, edits);
     this.savePlan(e);
@@ -822,7 +944,10 @@ export class App {
     if (e.meta.state === 'expired')
       throw new DitError('PLAN_EXPIRED', e.meta.expiredReason ?? 'Plan expired', { planId: id });
     if (e.meta.state !== 'draft')
-      throw new DitError('PLAN_NOT_APPROVABLE', `Plan is ${e.meta.state}`, { planId: id, state: e.meta.state });
+      throw new DitError('PLAN_NOT_APPROVABLE', `Plan is ${e.meta.state}`, {
+        planId: id,
+        state: e.meta.state,
+      });
     e.plan = freezePlan(e.plan, planHash, this.clock);
     e.meta.state = 'approved';
     this.savePlan(e);
@@ -835,7 +960,10 @@ export class App {
     try {
       this.persist.savePlan(entry);
     } catch (e) {
-      this.logger.error({ err: (e as Error).message, planId: entry.plan.planId }, 'plan not persisted');
+      this.logger.error(
+        { err: (e as Error).message, planId: entry.plan.planId },
+        'plan not persisted',
+      );
     }
   }
 
@@ -911,7 +1039,8 @@ export class App {
 
   async jobAction(id: string, action: 'pause' | 'resume' | 'cancel'): Promise<Job> {
     const r = this.jobRecord(id);
-    if (r.control === null) throw new DitError('INVALID_INPUT', `This job cannot be ${action}d`, { jobId: id });
+    if (r.control === null)
+      throw new DitError('INVALID_INPUT', `This job cannot be ${action}d`, { jobId: id });
     if (action === 'pause') await r.control.pause();
     else if (action === 'cancel') await r.control.cancel();
     else await r.control.resume(); // resolves once running again; why it cannot resume reaches the caller
@@ -938,7 +1067,9 @@ export class App {
   // ------------------------------------------------------------------------------------------- status
 
   /** G7 per card from this session's ingest jobs. */
-  cardHealth(cardId: string): Source['card'] extends infer C ? (C extends { health: infer H } ? H : never) : never {
+  cardHealth(
+    cardId: string,
+  ): Source['card'] extends infer C ? (C extends { health: infer H } ? H : never) : never {
     let any = false;
     let failed = false;
     let minDisks = Infinity;
@@ -962,9 +1093,12 @@ export class App {
       if (r.job.kind !== 'ingest') continue;
       for (const [k, c] of r.copies) byItem.set(k, c);
     }
-    const single = [...byItem.values()].filter((c) => c.disks.size > 0 && c.disks.size < this.config.safety.requiredCopies);
+    const single = [...byItem.values()].filter(
+      (c) => c.disks.size > 0 && c.disks.size < this.config.safety.requiredCopies,
+    );
     const cards = new Map<string, number>();
-    for (const c of single) if (c.cardId !== null) cards.set(c.cardId, (cards.get(c.cardId) ?? 0) + 1);
+    for (const c of single)
+      if (c.cardId !== null) cards.set(c.cardId, (cards.get(c.cardId) ?? 0) + 1);
     const known = this.catalog.cards;
     return {
       files: single.length,
@@ -983,7 +1117,9 @@ export class App {
     for (const p of this.state.get().projects) {
       const replicas = this.catalog.projects.listReplicas(p.settings.projectId);
       if (replicas.length < 2) continue;
-      const missing = replicas.filter((r) => !destinations.some((d) => d.connected && d.driveId === r.driveId));
+      const missing = replicas.filter(
+        (r) => !destinations.some((d) => d.connected && d.driveId === r.driveId),
+      );
       if (missing.length > 0 && missing.length < replicas.length)
         pendingSyncs.push({
           projectId: p.settings.projectId,
@@ -1009,12 +1145,15 @@ export class App {
   // ------------------------------------------------------------------------------------------- registry views
 
   registryCards(): CardsResponse {
-    const attached = new Set(this.sourceRuntimes().flatMap((s) => (s.entry?.card ? [s.entry.card.cardId] : [])));
+    const attached = new Set(
+      this.sourceRuntimes().flatMap((s) => (s.entry?.card ? [s.entry.card.cardId] : [])),
+    );
     return {
       cards: this.catalog.cards.list().map((c) => {
         let verifiedCopies = 0;
         for (const r of this.jobs.values())
-          for (const x of r.copies.values()) if (x.cardId === c.cardId) verifiedCopies = Math.max(verifiedCopies, x.disks.size);
+          for (const x of r.copies.values())
+            if (x.cardId === c.cardId) verifiedCopies = Math.max(verifiedCopies, x.disks.size);
         return {
           cardId: c.cardId,
           shortLabel: c.shortLabel,
@@ -1094,17 +1233,28 @@ function chainToTree(children: FolderTemplate['root']['children'], depth = 0): T
   return children.map((c, i) => ({
     id: `n${String(depth)}-${String(i)}`,
     pattern: c.segment.replace('{NN}', '{Day NN}'),
-    role: c.segment.includes('{Category}') ? 'category' : c.segment.includes('{NN}') ? 'day' : 'static',
+    role: c.segment.includes('{Category}')
+      ? 'category'
+      : c.segment.includes('{NN}')
+        ? 'day'
+        : 'static',
     children: chainToTree(c.children, depth + 1),
   }));
 }
 
 /** API template (tree with roles) → naming template (chain of segments). Validated by `parseTemplate`. */
 export function templateFromApi(t: Template): FolderTemplate {
-  interface Node { segment: string; children: Node[] }
+  interface Node {
+    segment: string;
+    children: Node[];
+  }
   const toNode = (n: Template['tree'][number]): Node => ({
     segment: n.pattern.replace('{Day NN}', '{NN}'),
     children: n.children.slice(0, 1).map(toNode),
   });
-  return parseTemplate({ schema: 1, kind: t.kind, root: { segment: t.rootPattern, children: t.tree.slice(0, 1).map(toNode) } });
+  return parseTemplate({
+    schema: 1,
+    kind: t.kind,
+    root: { segment: t.rootPattern, children: t.tree.slice(0, 1).map(toNode) },
+  });
 }

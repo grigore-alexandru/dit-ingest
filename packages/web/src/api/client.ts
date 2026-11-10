@@ -114,7 +114,8 @@ export class HttpApiClient implements ApiClient {
     let url = this.baseUrl + buildPath(route.path, opts.params);
     if (opts.query) {
       const qs = new URLSearchParams();
-      for (const [k, v] of Object.entries(opts.query)) if (v !== undefined && v !== '') qs.set(k, String(v));
+      for (const [k, v] of Object.entries(opts.query))
+        if (v !== undefined && v !== '') qs.set(k, String(v));
       const s = qs.toString();
       if (s) url += `?${s}`;
     }
@@ -132,7 +133,11 @@ export class HttpApiClient implements ApiClient {
         const e = parsed.data.error;
         throw new ApiRequestError(res.status, e.code, e.message, e.details ?? {});
       }
-      throw new ApiRequestError(res.status, res.status === 401 ? 'UNAUTHORIZED' : 'INTERNAL', res.statusText);
+      throw new ApiRequestError(
+        res.status,
+        res.status === 401 ? 'UNAUTHORIZED' : 'INTERNAL',
+        res.statusText,
+      );
     }
     return res;
   }
@@ -149,7 +154,8 @@ export class HttpApiClient implements ApiClient {
   getStatus = () => this.call<StatusResponse>('getStatus');
   getSources = () => this.call<SourcesResponse>('getSources');
   getDestinations = () => this.call<DestinationsResponse>('getDestinations');
-  addDestination = (body: AddDestinationRequest) => this.call<AddDestinationResponse>('addDestination', { body });
+  addDestination = (body: AddDestinationRequest) =>
+    this.call<AddDestinationResponse>('addDestination', { body });
   listProjects = () => this.call<ProjectsResponse>('listProjects');
   getProject = (id: string) => this.call<Project>('getProject', { params: { id } });
   createProject = (body: CreateProjectRequest) => this.call<Project>('createProject', { body });
@@ -159,8 +165,10 @@ export class HttpApiClient implements ApiClient {
   scan = (body: ScanRequest) => this.call<ScanResponse>('scan', { body });
   buildPlan = (body: BuildPlanRequest) => this.call<ApiPlan>('buildPlan', { body });
   getPlan = (id: string) => this.call<ApiPlan>('getPlan', { params: { id } });
-  editPlan = (id: string, body: PatchPlanRequest) => this.call<ApiPlan>('editPlan', { params: { id }, body });
-  approvePlan = (id: string, body: ApprovePlanRequest) => this.call<ApiPlan>('approvePlan', { params: { id }, body });
+  editPlan = (id: string, body: PatchPlanRequest) =>
+    this.call<ApiPlan>('editPlan', { params: { id }, body });
+  approvePlan = (id: string, body: ApprovePlanRequest) =>
+    this.call<ApiPlan>('approvePlan', { params: { id }, body });
   createJob = (body: CreateJobRequest) => this.call<Job>('createJob', { body });
   getJob = (id: string) => this.call<Job>('getJob', { params: { id } });
   jobAction = (id: string, action: JobAction) => {
@@ -169,15 +177,20 @@ export class HttpApiClient implements ApiClient {
   };
   verify = (body: VerifyRequest) => this.call<Job>('verify', { body });
   proposeSync = (body: SyncRequest) => this.call<ApiSyncProposal>('proposeSync', { body });
-  approveSync = (id: string, body: ApproveSyncRequest) => this.call<Job>('approveSync', { params: { id }, body });
-  listReports = (projectId?: string) => this.call<ReportsResponse>('listReports', { query: { projectId } });
+  approveSync = (id: string, body: ApproveSyncRequest) =>
+    this.call<Job>('approveSync', { params: { id }, body });
+  listReports = (projectId?: string) =>
+    this.call<ReportsResponse>('listReports', { query: { projectId } });
   getReport = (id: string) => this.call<ApiSessionReport>('getReport', { params: { id } });
   getHistory = (query: HistoryQuery) =>
-    this.call<HistoryResponse>('getHistory', { query: { q: query.q, limit: query.limit, cursor: query.cursor } });
+    this.call<HistoryResponse>('getHistory', {
+      query: { q: query.q, limit: query.limit, cursor: query.cursor },
+    });
   getRegistryCards = () => this.call<CardsResponse>('getRegistryCards');
   getRegistryDrives = () => this.call<DrivesResponse>('getRegistryDrives');
   eject = (body: EjectRequest) => this.call<EjectResponse>('eject', { body });
   listTemplates = () => this.call<TemplatesResponse>('listTemplates');
-  putTemplate = (id: string, body: PutTemplateRequest) => this.call<Template>('putTemplate', { params: { id }, body });
+  putTemplate = (id: string, body: PutTemplateRequest) =>
+    this.call<Template>('putTemplate', { params: { id }, body });
   thumbnail = async (id: string) => (await this.send('getThumbnail', { params: { id } })).blob();
 }

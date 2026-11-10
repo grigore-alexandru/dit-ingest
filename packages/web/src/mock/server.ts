@@ -39,16 +39,42 @@ import type {
   UpdateProjectRequest,
   VerifyRequest,
 } from '@dit/shared';
-import { ApiRequestError, type ApiClient, type EventHandlers, type EventStream } from '../api/client.js';
-import { DRIVE_LACIE, DRIVE_T7, mockDestinations, mockSources, type CatalogFile, type MockDestinationDef, type MockSourceDef } from './devices.js';
-import { mockCards, mockDrives, mockProjects, mockReportDetail, mockReports, mockSyncProposal, mockTemplates, PROJECT_LISBON } from './fixtures.js';
+import {
+  ApiRequestError,
+  type ApiClient,
+  type EventHandlers,
+  type EventStream,
+} from '../api/client.js';
+import {
+  DRIVE_LACIE,
+  DRIVE_T7,
+  mockDestinations,
+  mockSources,
+  type CatalogFile,
+  type MockDestinationDef,
+  type MockSourceDef,
+} from './devices.js';
+import {
+  mockCards,
+  mockDrives,
+  mockProjects,
+  mockReportDetail,
+  mockReports,
+  mockSyncProposal,
+  mockTemplates,
+  PROJECT_LISBON,
+} from './fixtures.js';
 import { JobSim } from './job.js';
 import { applyEdits, buildMockPlan, emptyEdits, type PlanEditsState } from './plan.js';
 import { mockUuid } from './rng.js';
 import { thumbnailSvg } from './thumbs.js';
 
 /** A server event without the envelope fields (distributive over the union). */
-type EventBody = ServerEvent extends infer E ? (E extends ServerEvent ? Omit<E, 'seq' | 'at'> : never) : never;
+type EventBody = ServerEvent extends infer E
+  ? E extends ServerEvent
+    ? Omit<E, 'seq' | 'at'>
+    : never
+  : never;
 
 interface PlanRecord {
   req: BuildPlanRequest;
@@ -71,7 +97,9 @@ const TICK_MS = 100; // 10 Hz = the contract maximum
 export class MockEngine implements ApiClient, EventStream {
   private readonly sources: MockSourceDef[] = mockSources();
   private readonly destinations: MockDestinationDef[] = mockDestinations();
-  private readonly projects = new Map<string, Project>(mockProjects().map((p) => [p.settings.projectId, p]));
+  private readonly projects = new Map<string, Project>(
+    mockProjects().map((p) => [p.settings.projectId, p]),
+  );
   private readonly templates = new Map<string, Template>(mockTemplates().map((t) => [t.id, t]));
   private readonly plans = new Map<string, PlanRecord>();
   private readonly jobs = new Map<string, JobSim>();
@@ -109,7 +137,8 @@ export class MockEngine implements ApiClient, EventStream {
       const before = job.state;
       job.advance(dt);
       if (!this.reachable) continue;
-      if (before === 'running' || job.state === 'running') this.emit({ type: 'job.progress', snapshot: job.snapshot(false) });
+      if (before === 'running' || job.state === 'running')
+        this.emit({ type: 'job.progress', snapshot: job.snapshot(false) });
       if (before !== job.state) this.jobStateChanged(job, before);
     }
     const single = this.singleCopyFiles();
@@ -122,8 +151,20 @@ export class MockEngine implements ApiClient, EventStream {
   private jobStateChanged(job: JobSim, previous: Job['state']): void {
     this.emit({ type: 'job.state', jobId: job.jobId, state: job.state, previous, reason: null });
     if (job.state === 'completed') {
-      this.notify('success', 'job-completed', 'Offload complete', `${job.title}: every file verified on all destinations.`, job.jobId);
-      this.notify('success', 'safe-to-format', 'Safe to format', `${job.plan.sources.map((s) => s.label).join(', ')} verified on 2 distinct drives.`, job.jobId);
+      this.notify(
+        'success',
+        'job-completed',
+        'Offload complete',
+        `${job.title}: every file verified on all destinations.`,
+        job.jobId,
+      );
+      this.notify(
+        'success',
+        'safe-to-format',
+        'Safe to format',
+        `${job.plan.sources.map((s) => s.label).join(', ')} verified on 2 distinct drives.`,
+        job.jobId,
+      );
     }
   }
 
@@ -133,9 +174,18 @@ export class MockEngine implements ApiClient, EventStream {
     for (const l of this.listeners) l.onEvent(full);
   }
 
-  private notify(level: Notification['level'], kind: Notification['kind'], title: string, body: string, jobId: JobId | null): void {
+  private notify(
+    level: Notification['level'],
+    kind: Notification['kind'],
+    title: string,
+    body: string,
+    jobId: JobId | null,
+  ): void {
     this.counter += 1;
-    this.emit({ type: 'notification', notification: { id: `n${String(this.counter)}`, level, kind, title, body, jobId } });
+    this.emit({
+      type: 'notification',
+      notification: { id: `n${String(this.counter)}`, level, kind, title, body, jobId },
+    });
   }
 
   private singleCopyFiles(): number {
@@ -150,21 +200,46 @@ export class MockEngine implements ApiClient, EventStream {
     return {
       files,
       bytes: files * 180e6,
-      cards: card7 ? [{ cardId: card7.cardId, shortLabel: card7.shortLabel, files: Math.max(0, files - 37) }] : [],
+      cards: card7
+        ? [{ cardId: card7.cardId, shortLabel: card7.shortLabel, files: Math.max(0, files - 37) }]
+        : [],
     };
   }
 
   private startDemoJob(warmupSec: number): void {
     const sony = this.sources[0];
     if (!sony) return;
-    const req: BuildPlanRequest = { projectId: PROJECT_LISBON, sources: [sony.source.volume.volumeKey], destinations: [DRIVE_T7, DRIVE_LACIE] };
+    const req: BuildPlanRequest = {
+      projectId: PROJECT_LISBON,
+      sources: [sony.source.volume.volumeKey],
+      destinations: [DRIVE_T7, DRIVE_LACIE],
+    };
     const rec = this.makePlan(req, 'demo');
     // Accept the Day 00 suggestion for the airport files, then approve.
-    const inboxGroups = rec.plan.inbox.map((e) => rec.plan.items.find((i) => i.itemId === e.itemId)?.groupId ?? e.itemId);
-    applyEdits(rec.edits, [{ op: 'assign-inbox', refs: { groupIds: inboxGroups, itemIds: [] }, target: { kind: 'day', day: '2026-11-03' } }], rec.plan.items);
+    const inboxGroups = rec.plan.inbox.map(
+      (e) => rec.plan.items.find((i) => i.itemId === e.itemId)?.groupId ?? e.itemId,
+    );
+    applyEdits(
+      rec.edits,
+      [
+        {
+          op: 'assign-inbox',
+          refs: { groupIds: inboxGroups, itemIds: [] },
+          target: { kind: 'day', day: '2026-11-03' },
+        },
+      ],
+      rec.plan.items,
+    );
     rec.plan = this.rebuild(rec.req, rec.edits, rec.plan.planId);
     rec.plan = { ...rec.plan, state: 'executing', approvedAt: this.iso() };
-    const job = new JobSim(mockUuid('job-demo') as JobId, 'CARD-07 → T7 Shield + LaCie', rec.plan, this.sources, this.destinations, this.now);
+    const job = new JobSim(
+      mockUuid('job-demo') as JobId,
+      'CARD-07 → T7 Shield + LaCie',
+      rec.plan,
+      this.sources,
+      this.destinations,
+      this.now,
+    );
     this.jobs.set(job.jobId, job);
     for (let t = 0; t < warmupSec; t += 0.5) job.advance(0.5);
     this.clock += warmupSec * 1000;
@@ -193,11 +268,22 @@ export class MockEngine implements ApiClient, EventStream {
   private greet(l: EventHandlers): void {
     l.onState('open');
     this.seq += 1;
-    l.onEvent({ type: 'hello', serverVersion: '0.1.0-mock', protocol: 1, seq: this.seq, at: this.iso() });
+    l.onEvent({
+      type: 'hello',
+      serverVersion: '0.1.0-mock',
+      protocol: 1,
+      seq: this.seq,
+      at: this.iso(),
+    });
     for (const job of this.jobs.values()) {
       if (!job.isActive) continue;
       this.seq += 1;
-      l.onEvent({ type: 'job.progress', snapshot: job.snapshot(true), seq: this.seq, at: this.iso() });
+      l.onEvent({
+        type: 'job.progress',
+        snapshot: job.snapshot(true),
+        seq: this.seq,
+        at: this.iso(),
+      });
     }
   }
 
@@ -218,7 +304,8 @@ export class MockEngine implements ApiClient, EventStream {
 
   private async respond<T>(fn: () => T): Promise<T> {
     if (this.latencyMs > 0) await new Promise((r) => setTimeout(r, this.latencyMs));
-    if (!this.reachable) throw new ApiRequestError(0, 'ENGINE_UNREACHABLE', 'Engine is not reachable');
+    if (!this.reachable)
+      throw new ApiRequestError(0, 'ENGINE_UNREACHABLE', 'Engine is not reachable');
     return fn();
   }
 
@@ -247,7 +334,14 @@ export class MockEngine implements ApiClient, EventStream {
     const o = req.overrides ?? {};
     const settings = {
       ...project.settings,
-      ...(o.zones ? { zones: o.zones.map((z) => ({ zone: z.zone, fromUtc: (z.fromUtc ?? null) as IsoUtc | null })) } : {}),
+      ...(o.zones
+        ? {
+            zones: o.zones.map((z) => ({
+              zone: z.zone,
+              fromUtc: (z.fromUtc ?? null) as IsoUtc | null,
+            })),
+          }
+        : {}),
       ...(o.cameraClocks ? { cameraClocks: o.cameraClocks } : {}),
       ...(o.dayCutoff !== undefined ? { dayCutoff: o.dayCutoff } : {}),
       ...(o.renameFiles !== undefined ? { renameFiles: o.renameFiles } : {}),
@@ -257,7 +351,9 @@ export class MockEngine implements ApiClient, EventStream {
       createdAt: this.iso(),
       project: settings,
       sources: this.sources.filter((s) => req.sources.includes(s.source.volume.volumeKey)),
-      destinations: this.destinations.filter((d) => d.destination.driveId !== null && req.destinations.includes(d.destination.driveId)),
+      destinations: this.destinations.filter(
+        (d) => d.destination.driveId !== null && req.destinations.includes(d.destination.driveId),
+      ),
       edits,
       existing: this.existing,
       duplicateKeys: new Set(['dji:DJI_0003.MP4']),
@@ -269,8 +365,29 @@ export class MockEngine implements ApiClient, EventStream {
     const jobId = mockUuid(`${kind}-${String(this.counter++)}`) as JobId;
     const at = this.iso();
     return {
-      jobId, kind, state: 'pending', title, planId: null, projectId: null, sessionId: null, createdAt: at, startedAt: null, endedAt: null, error: null,
-      progress: { jobId, seq: 0, at, state: 'pending', totals: { files: 0, filesVerified: 0, filesFailed: 0, bytes: 0, bytesDone: 0 }, bytesPerSec: 0, sources: [], destinations: [], full: true, files: [] },
+      jobId,
+      kind,
+      state: 'pending',
+      title,
+      planId: null,
+      projectId: null,
+      sessionId: null,
+      createdAt: at,
+      startedAt: null,
+      endedAt: null,
+      error: null,
+      progress: {
+        jobId,
+        seq: 0,
+        at,
+        state: 'pending',
+        totals: { files: 0, filesVerified: 0, filesFailed: 0, bytes: 0, bytesDone: 0 },
+        bytesPerSec: 0,
+        sources: [],
+        destinations: [],
+        full: true,
+        files: [],
+      },
     };
   }
 
@@ -282,28 +399,60 @@ export class MockEngine implements ApiClient, EventStream {
 
   getStatus = () =>
     this.respond<StatusResponse>(() => ({
-      engine: { version: '0.1.0-mock', startedAt: '2026-11-09T07:00:00.000Z' as IsoUtc, now: this.iso(), platform: 'darwin' },
+      engine: {
+        version: '0.1.0-mock',
+        startedAt: '2026-11-09T07:00:00.000Z' as IsoUtc,
+        now: this.iso(),
+        platform: 'darwin',
+      },
       sources: this.sources.map((s) => s.source),
       destinations: this.destinations.map((d) => d.destination),
       jobs: [...this.jobs.values()].map((j) => {
         const p = j.snapshot(true, false);
-        return { jobId: j.jobId, kind: 'ingest' as const, state: j.state, title: j.title, createdAt: j.createdAt, bytesDone: p.totals.bytesDone, bytesTotal: p.totals.bytes, filesDone: p.totals.filesVerified, filesTotal: p.totals.files };
+        return {
+          jobId: j.jobId,
+          kind: 'ingest' as const,
+          state: j.state,
+          title: j.title,
+          createdAt: j.createdAt,
+          bytesDone: p.totals.bytesDone,
+          bytesTotal: p.totals.bytes,
+          filesDone: p.totals.filesVerified,
+          filesTotal: p.totals.files,
+        };
       }),
       singleCopy: this.singleCopySummary(),
-      pendingSyncs: [{ projectId: mockProjects()[1]?.settings.projectId ?? ('' as ProjectId), projectName: 'Event - Ana & Mihai Wedding - October 2026', missingDrives: ['Studio RAID 16TB'] }],
+      pendingSyncs: [
+        {
+          projectId: mockProjects()[1]?.settings.projectId ?? ('' as ProjectId),
+          projectName: 'Event - Ana & Mihai Wedding - October 2026',
+          missingDrives: ['Studio RAID 16TB'],
+        },
+      ],
     }));
-  getSources = () => this.respond<SourcesResponse>(() => ({ sources: this.sources.map((s) => s.source) }));
-  getDestinations = () => this.respond<DestinationsResponse>(() => ({ destinations: this.destinations.map((d) => d.destination) }));
+  getSources = () =>
+    this.respond<SourcesResponse>(() => ({ sources: this.sources.map((s) => s.source) }));
+  getDestinations = () =>
+    this.respond<DestinationsResponse>(() => ({
+      destinations: this.destinations.map((d) => d.destination),
+    }));
   addDestination = () =>
     this.respond<never>(() => {
-      throw new ApiRequestError(400, 'INVALID_INPUT', 'Adding destination folders is not available in the demo engine');
+      throw new ApiRequestError(
+        400,
+        'INVALID_INPUT',
+        'Adding destination folders is not available in the demo engine',
+      );
     });
-  listProjects = () => this.respond<ProjectsResponse>(() => ({ projects: [...this.projects.values()] }));
-  getProject = (id: string) => this.respond(() => this.projects.get(id) ?? this.notFound('Project'));
+  listProjects = () =>
+    this.respond<ProjectsResponse>(() => ({ projects: [...this.projects.values()] }));
+  getProject = (id: string) =>
+    this.respond(() => this.projects.get(id) ?? this.notFound('Project'));
   createProject = (body: CreateProjectRequest) =>
     this.respond<Project>(() => {
       const projectId = mockUuid(`project-${body.name}-${String(this.projects.size)}`) as ProjectId;
-      const kind = body.template === 'trip' ? 'Trip' : body.template === 'event' ? 'Event' : 'Project';
+      const kind =
+        body.template === 'trip' ? 'Trip' : body.template === 'event' ? 'Event' : 'Project';
       const p: Project = {
         settings: {
           projectId,
@@ -312,7 +461,10 @@ export class MockEngine implements ApiClient, EventStream {
           monthLabel: body.monthLabel ?? null,
           startDate: body.startDate,
           endDate: body.endDate ?? null,
-          zones: body.zones.map((z) => ({ zone: z.zone, fromUtc: (z.fromUtc ?? null) as IsoUtc | null })),
+          zones: body.zones.map((z) => ({
+            zone: z.zone,
+            fromUtc: (z.fromUtc ?? null) as IsoUtc | null,
+          })),
           cameraClocks: body.cameraClocks ?? [],
           dayCutoff: body.dayCutoff ?? '04:00',
           renameFiles: body.renameFiles ?? true,
@@ -338,7 +490,14 @@ export class MockEngine implements ApiClient, EventStream {
         ...p,
         templateId,
         updatedAt: this.iso(),
-        settings: { ...p.settings, ...settings, zones: settings.zones.map((z) => ({ zone: z.zone, fromUtc: (z.fromUtc ?? null) as IsoUtc | null })) },
+        settings: {
+          ...p.settings,
+          ...settings,
+          zones: settings.zones.map((z) => ({
+            zone: z.zone,
+            fromUtc: (z.fromUtc ?? null) as IsoUtc | null,
+          })),
+        },
       };
       this.projects.set(id, next);
       return next;
@@ -350,14 +509,21 @@ export class MockEngine implements ApiClient, EventStream {
     });
   scan = (body: ScanRequest) =>
     this.respond<ScanResponse>(() => ({
-      sources: this.sources.filter((s) => !body.sources?.length || body.sources.includes(s.source.volume.volumeKey)).map((s) => s.source),
+      sources: this.sources
+        .filter((s) => !body.sources?.length || body.sources.includes(s.source.volume.volumeKey))
+        .map((s) => s.source),
     }));
-  buildPlan = (body: BuildPlanRequest) => this.respond(() => this.makePlan(body, `${String(Date.now())}-${String(this.plans.size)}`).plan);
-  getPlan = (id: string) => this.respond(() => (this.plans.get(id) ?? this.notFound('ApiPlan')).plan);
+  buildPlan = (body: BuildPlanRequest) =>
+    this.respond(
+      () => this.makePlan(body, `${String(Date.now())}-${String(this.plans.size)}`).plan,
+    );
+  getPlan = (id: string) =>
+    this.respond(() => (this.plans.get(id) ?? this.notFound('ApiPlan')).plan);
   editPlan = (id: string, body: PatchPlanRequest) =>
     this.respond(() => {
       const rec = this.plans.get(id) ?? this.notFound('ApiPlan');
-      if (rec.plan.state !== 'draft') throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'Only draft plans can be edited');
+      if (rec.plan.state !== 'draft')
+        throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'Only draft plans can be edited');
       applyEdits(rec.edits, body.edits, rec.plan.items);
       rec.plan = this.rebuild(rec.req, rec.edits, rec.plan.planId);
       return rec.plan;
@@ -365,20 +531,40 @@ export class MockEngine implements ApiClient, EventStream {
   approvePlan = (id: string, body: ApprovePlanRequest) =>
     this.respond(() => {
       const rec = this.plans.get(id) ?? this.notFound('ApiPlan');
-      if (rec.plan.planHash !== body.planHash) throw new ApiRequestError(409, 'PLAN_HASH_MISMATCH', 'The plan changed since you viewed it');
-      if (!rec.plan.approvable) throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', rec.plan.blockers.join('; '));
+      if (rec.plan.planHash !== body.planHash)
+        throw new ApiRequestError(
+          409,
+          'PLAN_HASH_MISMATCH',
+          'The plan changed since you viewed it',
+        );
+      if (!rec.plan.approvable)
+        throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', rec.plan.blockers.join('; '));
       rec.plan = { ...rec.plan, state: 'approved', approvedAt: this.iso() };
       return rec.plan;
     });
   createJob = (body: CreateJobRequest) =>
     this.respond<Job>(() => {
       const rec = this.plans.get(body.planId) ?? this.notFound('ApiPlan');
-      if (rec.plan.state !== 'approved') throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'ApiPlan is not approved');
+      if (rec.plan.state !== 'approved')
+        throw new ApiRequestError(409, 'PLAN_NOT_APPROVABLE', 'ApiPlan is not approved');
       rec.plan = { ...rec.plan, state: 'executing' };
       const title = `${rec.plan.sources.map((s) => s.label).join(' + ')} → ${rec.plan.destinations.map((d) => d.name.split(' ')[0] ?? d.name).join(' + ')}`;
-      const job = new JobSim(mockUuid(`job-${rec.plan.planId}`) as JobId, title, rec.plan, this.sources, this.destinations, this.now);
+      const job = new JobSim(
+        mockUuid(`job-${rec.plan.planId}`) as JobId,
+        title,
+        rec.plan,
+        this.sources,
+        this.destinations,
+        this.now,
+      );
       this.jobs.set(job.jobId, job);
-      this.emit({ type: 'job.state', jobId: job.jobId, state: 'running', previous: null, reason: null });
+      this.emit({
+        type: 'job.state',
+        jobId: job.jobId,
+        state: 'running',
+        previous: null,
+        reason: null,
+      });
       this.emit({ type: 'job.progress', snapshot: job.snapshot(true) });
       return job.toJob();
     });
@@ -393,18 +579,27 @@ export class MockEngine implements ApiClient, EventStream {
       return job.toJob();
     });
   verify = (body: VerifyRequest) =>
-    this.respond<Job>(() => this.stubJob('verify', `Verify ${body.target.kind} (${body.mode ?? 'standard'})`));
-  proposeSync = (body: SyncRequest) => this.respond<ApiSyncProposal>(() => mockSyncProposal(body.projectId));
+    this.respond<Job>(() =>
+      this.stubJob('verify', `Verify ${body.target.kind} (${body.mode ?? 'standard'})`),
+    );
+  proposeSync = (body: SyncRequest) =>
+    this.respond<ApiSyncProposal>(() => mockSyncProposal(body.projectId));
   approveSync = (proposalId: string, body: ApproveSyncRequest) =>
     this.respond<Job>(() => {
       const p = mockSyncProposal(PROJECT_LISBON);
       if (proposalId === p.proposalId && body.proposalHash !== p.proposalHash) {
-        throw new ApiRequestError(409, 'PLAN_HASH_MISMATCH', 'The sync proposal changed since you viewed it');
+        throw new ApiRequestError(
+          409,
+          'PLAN_HASH_MISMATCH',
+          'The sync proposal changed since you viewed it',
+        );
       }
       return this.stubJob('sync', `Sync ${String(body.actionIds.length)} action(s)`);
     });
   listReports = (projectId?: string) =>
-    this.respond<ReportsResponse>(() => ({ reports: mockReports().filter((r) => !projectId || r.projectId === projectId) }));
+    this.respond<ReportsResponse>(() => ({
+      reports: mockReports().filter((r) => !projectId || r.projectId === projectId),
+    }));
   getReport = (sessionId: string) =>
     this.respond<ApiSessionReport>(() => {
       const r = mockReports().find((x) => x.sessionId === sessionId) ?? this.notFound('Report');
@@ -413,28 +608,43 @@ export class MockEngine implements ApiClient, EventStream {
   getHistory = (query: HistoryQuery) =>
     this.respond<HistoryResponse>(() => {
       const q = (query.q ?? '').trim().toLowerCase();
-      const sessions = mockReports().filter((r) => !q || [r.projectName, ...r.cards, ...r.drives].some((s) => s.toLowerCase().includes(q)));
+      const sessions = mockReports().filter(
+        (r) =>
+          !q || [r.projectName, ...r.cards, ...r.drives].some((s) => s.toLowerCase().includes(q)),
+      );
       return { sessions, nextCursor: null };
     });
   getRegistryCards = () => this.respond<CardsResponse>(() => ({ cards: mockCards() }));
   getRegistryDrives = () => this.respond<DrivesResponse>(() => ({ drives: mockDrives() }));
   eject = (body: EjectRequest) =>
     this.respond<EjectResponse>(() => {
-      const busy = [...this.jobs.values()].some((j) => j.isActive && j.plan.sources.some((s) => s.volumeKey === body.volumeKey));
-      if (busy) throw new ApiRequestError(409, 'NOT_SAFE_TO_EJECT', 'A running job is reading this card');
-      const src = this.sources.find((s) => s.source.volume.volumeKey === body.volumeKey) ?? this.notFound('Volume');
+      const busy = [...this.jobs.values()].some(
+        (j) => j.isActive && j.plan.sources.some((s) => s.volumeKey === body.volumeKey),
+      );
+      if (busy)
+        throw new ApiRequestError(409, 'NOT_SAFE_TO_EJECT', 'A running job is reading this card');
+      const src =
+        this.sources.find((s) => s.source.volume.volumeKey === body.volumeKey) ??
+        this.notFound('Volume');
       if (src.source.card?.health !== 'safe-to-format' && !body.allowUnverified) {
-        throw new ApiRequestError(409, 'NOT_SAFE_TO_EJECT', 'Not every file of this card is verified on 2 drives');
+        throw new ApiRequestError(
+          409,
+          'NOT_SAFE_TO_EJECT',
+          'Not every file of this card is verified on 2 drives',
+        );
       }
       return { ejected: true, volumeKey: body.volumeKey, reason: null };
     });
-  listTemplates = () => this.respond<TemplatesResponse>(() => ({ templates: [...this.templates.values()] }));
+  listTemplates = () =>
+    this.respond<TemplatesResponse>(() => ({ templates: [...this.templates.values()] }));
   putTemplate = (id: string, body: PutTemplateRequest) =>
     this.respond<Template>(() => {
-      if (this.templates.get(id)?.builtin) throw new ApiRequestError(409, 'INVALID_INPUT', 'Built-in templates cannot be overwritten');
+      if (this.templates.get(id)?.builtin)
+        throw new ApiRequestError(409, 'INVALID_INPUT', 'Built-in templates cannot be overwritten');
       const t: Template = { ...body, id, builtin: false, updatedAt: this.iso() };
       this.templates.set(id, t);
       return t;
     });
-  thumbnail = (id: string) => this.respond(() => new Blob([thumbnailSvg(id)], { type: 'image/svg+xml' }));
+  thumbnail = (id: string) =>
+    this.respond(() => new Blob([thumbnailSvg(id)], { type: 'image/svg+xml' }));
 }

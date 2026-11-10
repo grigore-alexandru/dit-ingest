@@ -2,7 +2,14 @@ import nodePath from 'node:path';
 import type { JobState } from '@dit/shared';
 import type { HashPool } from './hash-pool.js';
 import { guardIo, type IoProvider } from './io.js';
-import { Journal, journalPath, listJournals, readJournal, recordKey, type RenameInfo } from './journal.js';
+import {
+  Journal,
+  journalPath,
+  listJournals,
+  readJournal,
+  recordKey,
+  type RenameInfo,
+} from './journal.js';
 import { isPartName } from './names.js';
 import type { CommitSink, VerifiedRecord, WriteGuard } from './types.js';
 import { hashFileUncached } from './verify.js';

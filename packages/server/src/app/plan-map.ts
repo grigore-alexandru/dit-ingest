@@ -45,15 +45,28 @@ function buildTree(items: PlanItem[], rootName: string): PlanTreeNode {
     children: [],
   };
   for (const it of items) {
-    if (it.targetRelPath === null || !KEEP_IN_ITEMS.has(it.action) || it.action === 'inbox') continue;
-    const dirs = nodePath.posix.dirname(it.targetRelPath).split('/').filter((s) => s !== '' && s !== '.');
+    if (it.targetRelPath === null || !KEEP_IN_ITEMS.has(it.action) || it.action === 'inbox')
+      continue;
+    const dirs = nodePath.posix
+      .dirname(it.targetRelPath)
+      .split('/')
+      .filter((s) => s !== '' && s !== '.');
     const nodes = [root];
     let cur = root;
     for (const seg of dirs) {
       const path = cur.path === '' ? seg : `${cur.path}/${seg}`;
       let next = cur.children.find((c) => c.name === seg);
       if (next === undefined) {
-        next = { name: seg, path, files: 0, bytes: 0, newFiles: 0, existingFiles: 0, conflicts: 0, children: [] };
+        next = {
+          name: seg,
+          path,
+          files: 0,
+          bytes: 0,
+          newFiles: 0,
+          existingFiles: 0,
+          conflicts: 0,
+          children: [],
+        };
         cur.children.push(next);
       }
       nodes.push(next);
@@ -86,7 +99,14 @@ function inboxReason(it: PlanItem): InboxEntry['reason'] {
   }
 }
 
-const EXCLUDE: readonly ExcludeReason[] = ['junk', 'system', 'proxy', 'thumbnail', 'user-excluded', 'os-metadata'];
+const EXCLUDE: readonly ExcludeReason[] = [
+  'junk',
+  'system',
+  'proxy',
+  'thumbnail',
+  'user-excluded',
+  'os-metadata',
+];
 const asExcludeReason = (r: string | null): ExcludeReason =>
   (EXCLUDE as readonly string[]).includes(r ?? '') ? (r as ExcludeReason) : 'user-excluded';
 
@@ -94,17 +114,26 @@ const asExcludeReason = (r: string | null): ExcludeReason =>
 export function toApiPlan(plan: Plan, meta: PlanMeta): ApiPlan {
   const projectFolder = plan.destinations[0]?.projectFolder ?? plan.project.name;
   const strip = (rel: string, destinationId: string): string => {
-    const pf = plan.destinations.find((d) => d.destinationId === destinationId)?.projectFolder ?? projectFolder;
+    const pf =
+      plan.destinations.find((d) => d.destinationId === destinationId)?.projectFolder ??
+      projectFolder;
     return rel.startsWith(`${pf}/`) ? rel.slice(pf.length + 1) : rel;
   };
   const items = plan.items.filter((it) => KEEP_IN_ITEMS.has(it.action));
   const days = new Map<string, ApiPlan['days'][number]>();
   for (const it of items) {
     if (it.day === null || it.action === 'inbox') continue;
-    const d = days.get(it.day.isoDate) ?? { day: it.day.isoDate, label: it.day.label, files: 0, bytes: 0, thumbnailIds: [] };
+    const d = days.get(it.day.isoDate) ?? {
+      day: it.day.isoDate,
+      label: it.day.label,
+      files: 0,
+      bytes: 0,
+      thumbnailIds: [],
+    };
     d.files += 1;
     d.bytes += it.sizeBytes;
-    if (it.thumbnailId !== null && d.thumbnailIds.length < 8 && it.category !== 'other') d.thumbnailIds.push(it.thumbnailId);
+    if (it.thumbnailId !== null && d.thumbnailIds.length < 8 && it.category !== 'other')
+      d.thumbnailIds.push(it.thumbnailId);
     days.set(it.day.isoDate, d);
   }
   const estimate = plan.estimate.seconds;
@@ -174,7 +203,11 @@ export function toApiPlan(plan: Plan, meta: PlanMeta): ApiPlan {
         model: c.model ?? '',
         serial: c.serial,
         items: c.itemCount,
-        clock: c.clock ?? { cameraKey: c.cameraKey || 'unknown', offsetMinutes: 0, source: 'default' },
+        clock: c.clock ?? {
+          cameraKey: c.cameraKey || 'unknown',
+          offsetMinutes: 0,
+          source: 'default',
+        },
         samples: (cal?.samples ?? []).flatMap((s) => {
           const local = wallClock(s.local);
           return local === null
@@ -193,7 +226,11 @@ export function toApiPlan(plan: Plan, meta: PlanMeta): ApiPlan {
     }),
     inbox: plan.items
       .filter((it) => it.action === 'inbox')
-      .map((it) => ({ itemId: it.itemId, reason: inboxReason(it), suggestion: it.inbox?.proposedDay?.label ?? null })),
+      .map((it) => ({
+        itemId: it.itemId,
+        reason: inboxReason(it),
+        suggestion: it.inbox?.proposedDay?.label ?? null,
+      })),
     excluded: plan.items
       .filter((it) => it.action === 'excluded')
       .map((it) => ({
@@ -202,7 +239,10 @@ export function toApiPlan(plan: Plan, meta: PlanMeta): ApiPlan {
         sizeBytes: it.sizeBytes,
         reason: asExcludeReason(it.excludeReason),
         detail: it.reason ?? it.excludeReason ?? '',
-        itemId: it.excludeReason === 'user-excluded' || it.excludeReason === 'other-project' ? it.itemId : null,
+        itemId:
+          it.excludeReason === 'user-excluded' || it.excludeReason === 'other-project'
+            ? it.itemId
+            : null,
       })),
     duplicates: plan.items
       .filter((it) => it.action === 'duplicate')
@@ -213,7 +253,9 @@ export function toApiPlan(plan: Plan, meta: PlanMeta): ApiPlan {
         duplicateOf: it.duplicateOf ?? 'another file of this plan',
       })),
     lowConfidence: items
-      .filter((it) => it.time === null || it.time.confidence === 'low' || it.time.confidence === 'none')
+      .filter(
+        (it) => it.time === null || it.time.confidence === 'low' || it.time.confidence === 'none',
+      )
       .map((it) => it.itemId),
     accounting: plan.accounting.bySource.map((a) => ({
       sourceVolumeKey: a.sourceId ?? 'all',
@@ -225,13 +267,19 @@ export function toApiPlan(plan: Plan, meta: PlanMeta): ApiPlan {
       inbox: a.inbox,
       balanced: a.closes,
     })),
-    blockers: meta.state === 'expired' ? [meta.expiredReason ?? 'Plan expired'] : plan.blockers.map((b) => b.message),
+    blockers:
+      meta.state === 'expired'
+        ? [meta.expiredReason ?? 'Plan expired']
+        : plan.blockers.map((b) => b.message),
     approvable: plan.approvable && meta.state === 'draft',
     estimatedSeconds: estimate,
   };
 }
 
-function targetsOf(refs: { itemIds?: string[] | undefined; groupIds?: string[] | undefined }): PlanEditTarget[] {
+function targetsOf(refs: {
+  itemIds?: string[] | undefined;
+  groupIds?: string[] | undefined;
+}): PlanEditTarget[] {
   const out: PlanEditTarget[] = [];
   const itemIds = refs.itemIds ?? [];
   if (itemIds.length > 0) out.push({ itemIds });
@@ -247,7 +295,14 @@ export function toDomainEdits(e: ApiPlanEdit): PlanEdit[] {
     case 'set-camera-label':
       return [{ kind: 'set-camera-label', cameraKey: e.cameraKey, label: e.label }];
     case 'set-camera-offset':
-      return [{ kind: 'set-camera-clock', cameraKey: e.cameraKey, offsetMinutes: e.offsetMinutes, source: 'user' }];
+      return [
+        {
+          kind: 'set-camera-clock',
+          cameraKey: e.cameraKey,
+          offsetMinutes: e.offsetMinutes,
+          source: 'user',
+        },
+      ];
     case 'exclude':
       return targetsOf(e.refs).map((target) => ({ kind: 'exclude', target }));
     case 'include':
@@ -264,4 +319,3 @@ export function toDomainEdits(e: ApiPlanEdit): PlanEdit[] {
     }
   }
 }
-

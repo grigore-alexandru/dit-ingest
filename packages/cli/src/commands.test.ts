@@ -69,7 +69,10 @@ describe('resolveSources', () => {
     expect(err).toBeInstanceOf(CliError);
     const ce = err as CliError;
     expect(ce.code).toBe('AMBIGUOUS_SOURCE');
-    expect((ce.details.candidates as { volumeKey: string }[]).map((c) => c.volumeKey)).toEqual(['disk4s1', 'disk5s1']);
+    expect((ce.details.candidates as { volumeKey: string }[]).map((c) => c.volumeKey)).toEqual([
+      'disk4s1',
+      'disk5s1',
+    ]);
   });
 
   it('accepts an explicit card by volume key or label', () => {

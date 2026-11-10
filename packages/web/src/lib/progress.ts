@@ -20,7 +20,11 @@ export interface StatusBarModel {
  * Status bar numbers. `live` = the engine connection is open and the job is running; otherwise
  * rates and ETA are null (never extrapolated from stale data).
  */
-export function statusBarModel(snapshot: ProgressSnapshot, window: RateWindow, live: boolean): StatusBarModel {
+export function statusBarModel(
+  snapshot: ProgressSnapshot,
+  window: RateWindow,
+  live: boolean,
+): StatusBarModel {
   const { totals } = snapshot;
   const running = live && snapshot.state === 'running';
   const remaining = Math.max(0, totals.bytes - totals.bytesDone);

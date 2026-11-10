@@ -47,7 +47,13 @@ export const PlanItemSchema = z.object({
   timeConfidence: z.enum(TIME_CONFIDENCES),
   /** Project day (`YYYY-MM-DD`, cutoff-shifted); null = in inbox. */
   day: LocalDateSchema.nullable(),
-  diff: z.array(z.object({ driveId: DriveIdSchema, outcome: DiffOutcomeSchema, existingPath: RelPathSchema.nullable() })),
+  diff: z.array(
+    z.object({
+      driveId: DriveIdSchema,
+      outcome: DiffOutcomeSchema,
+      existingPath: RelPathSchema.nullable(),
+    }),
+  ),
   thumbnailId: ThumbnailIdSchema.nullable(),
   /** E.g. "path longer than 240 characters", "name sanitized: ':' → '_'". */
   warnings: z.array(z.string()),
@@ -225,7 +231,10 @@ export const BuildPlanRequestSchema = z.object({
 export type BuildPlanRequest = z.input<typeof BuildPlanRequestSchema>;
 
 const ItemRefsSchema = z
-  .object({ itemIds: z.array(z.string().min(1)).default([]), groupIds: z.array(z.string().min(1)).default([]) })
+  .object({
+    itemIds: z.array(z.string().min(1)).default([]),
+    groupIds: z.array(z.string().min(1)).default([]),
+  })
   .refine((r) => r.itemIds.length + r.groupIds.length > 0, 'itemIds or groupIds required');
 
 export const InboxTargetSchema = z.discriminatedUnion('kind', [
@@ -237,9 +246,17 @@ export type InboxTarget = z.input<typeof InboxTargetSchema>;
 
 export const PlanEditSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('move-to-day'), refs: ItemRefsSchema, day: LocalDateSchema }),
-  z.object({ op: z.literal('set-camera-label'), cameraKey: z.string().min(1), label: z.string().min(1) }),
+  z.object({
+    op: z.literal('set-camera-label'),
+    cameraKey: z.string().min(1),
+    label: z.string().min(1),
+  }),
   /** "Correct?" adjustment from a calibration sample: applies to the whole camera. */
-  z.object({ op: z.literal('set-camera-offset'), cameraKey: z.string().min(1), offsetMinutes: z.number().int() }),
+  z.object({
+    op: z.literal('set-camera-offset'),
+    cameraKey: z.string().min(1),
+    offsetMinutes: z.number().int(),
+  }),
   z.object({ op: z.literal('exclude'), refs: ItemRefsSchema, note: z.string().optional() }),
   z.object({ op: z.literal('include'), refs: ItemRefsSchema }),
   z.object({ op: z.literal('assign-inbox'), refs: ItemRefsSchema, target: InboxTargetSchema }),

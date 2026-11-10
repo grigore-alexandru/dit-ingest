@@ -14,7 +14,16 @@ export interface FolderNode {
 }
 
 function node(name: string, path: string): FolderNode {
-  return { name, path, own: { done: 0, total: 0 }, done: 0, total: 0, bytesDone: 0, bytesTotal: 0, children: [] };
+  return {
+    name,
+    path,
+    own: { done: 0, total: 0 },
+    done: 0,
+    total: 0,
+    bytesDone: 0,
+    bytesTotal: 0,
+    children: [],
+  };
 }
 
 /**

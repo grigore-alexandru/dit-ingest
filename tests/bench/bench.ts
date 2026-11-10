@@ -40,7 +40,7 @@ interface EngineModule {
 function writeRandom(file: string, bytes: number, buf: Buffer): void {
   const fd = fs.openSync(file, 'w');
   try {
-    for (let done = 0; done < bytes; ) {
+    for (let done = 0; done < bytes;) {
       const n = Math.min(buf.length, bytes - done);
       randomFillSync(buf, 0, n);
       fs.writeSync(fd, buf, 0, n);
@@ -72,7 +72,9 @@ function nativeCopy(src: string, dst: string): number {
   const t0 = performance.now();
   const r =
     process.platform === 'win32'
-      ? spawnSync('robocopy', [src, dst, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP'], { stdio: 'ignore' })
+      ? spawnSync('robocopy', [src, dst, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP'], {
+          stdio: 'ignore',
+        })
       : spawnSync('cp', ['-R', src, dst], { stdio: 'ignore' });
   const ms = performance.now() - t0;
   const okCode = process.platform === 'win32' ? (r.status ?? 16) < 8 : r.status === 0;
@@ -80,7 +82,12 @@ function nativeCopy(src: string, dst: string): number {
   return ms;
 }
 
-async function engineCopy(engine: EngineModule, files: string[], destRoot: string, work: string): Promise<{ copyMs: number; verifiedMs: number }> {
+async function engineCopy(
+  engine: EngineModule,
+  files: string[],
+  destRoot: string,
+  work: string,
+): Promise<{ copyMs: number; verifiedMs: number }> {
   const items: Item[] = files.map((abs) => {
     const st = fs.statSync(abs);
     const rel = nodePath.basename(abs);
@@ -104,7 +111,8 @@ async function engineCopy(engine: EngineModule, files: string[], destRoot: strin
   const srcDir = nodePath.dirname(files[0] ?? '');
   const guard = {
     assertWritable(p: string): void {
-      if (p === srcDir || p.startsWith(srcDir + nodePath.sep)) throw new Error(`write to source: ${p}`);
+      if (p === srcDir || p.startsWith(srcDir + nodePath.sep))
+        throw new Error(`write to source: ${p}`);
     },
   };
   const job = new engine.CopyJob(
@@ -113,10 +121,19 @@ async function engineCopy(engine: EngineModule, files: string[], destRoot: strin
       planHash: 'bench',
       sessionId: `bench-${String(Date.now())}`,
       items,
-      destinations: [{ destinationId: 'D', root: destRoot, physicalDiskKey: 'bench', deviceKind: 'ssd' }],
+      destinations: [
+        { destinationId: 'D', root: destRoot, physicalDiskKey: 'bench', deviceKind: 'ssd' },
+      ],
       mode: 'parallel',
     },
-    { io: engine.createRealIo(), guard, sink, journalDir: nodePath.join(work, 'journal'), progressHz: 10, copy: COPY },
+    {
+      io: engine.createRealIo(),
+      guard,
+      sink,
+      journalDir: nodePath.join(work, 'journal'),
+      progressHz: 10,
+      copy: COPY,
+    },
   );
   // Copy phase ends when no file is waiting for or in its copy (all are verifying or done).
   const status = new Map<string, string>(items.map((i) => [i.itemId, 'Pending']));
@@ -125,19 +142,31 @@ async function engineCopy(engine: EngineModule, files: string[], destRoot: strin
   job.on((e) => {
     if (e.type !== 'progress' || copyEnd > 0) return;
     for (const f of (e as { snapshot: Snapshot }).snapshot.files) status.set(f.itemId, f.status);
-    if ([...status.values()].every((s) => s !== 'Pending' && s !== 'Copying')) copyEnd = performance.now();
+    if ([...status.values()].every((s) => s !== 'Pending' && s !== 'Copying'))
+      copyEnd = performance.now();
   });
   const summary = await job.start();
   const verifiedMs = performance.now() - t0;
   if (summary.state !== 'completed' || verified.size !== items.length)
-    throw new Error(`engine job ${summary.state}, ${String(verified.size)}/${String(items.length)} verified`);
+    throw new Error(
+      `engine job ${summary.state}, ${String(verified.size)}/${String(items.length)} verified`,
+    );
   return { copyMs: (copyEnd > 0 ? copyEnd : performance.now()) - t0, verifiedMs };
 }
 
 async function main(): Promise<void> {
-  const engine = (await import(pathToFileURL(nodePath.join(REPO, 'packages/server/dist/engine/index.js')).href)) as EngineModule;
+  const engine = (await import(
+    pathToFileURL(nodePath.join(REPO, 'packages/server/dist/engine/index.js')).href
+  )) as EngineModule;
   const tmp = fs.realpathSync(fs.mkdtempSync(nodePath.join(os.tmpdir(), 'dit-bench-')));
-  const rows: { name: string; bytes: number; nativeMs: number; copyMs: number; verifiedMs: number; copyTarget: number }[] = [];
+  const rows: {
+    name: string;
+    bytes: number;
+    nativeMs: number;
+    copyMs: number;
+    verifiedMs: number;
+    copyTarget: number;
+  }[] = [];
   try {
     const buf = Buffer.allocUnsafe(8 * MIB);
     const large = nodePath.join(tmp, 'src-large');
@@ -145,8 +174,10 @@ async function main(): Promise<void> {
     fs.mkdirSync(large);
     fs.mkdirSync(small);
     process.stdout.write('writing datasets… ');
-    for (let i = 0; i < 4; i++) writeRandom(nodePath.join(large, `L${String(i)}.bin`), 256 * MIB, buf);
-    for (let i = 0; i < 1000; i++) writeRandom(nodePath.join(small, `S${String(i).padStart(4, '0')}.bin`), 100 * 1024, buf);
+    for (let i = 0; i < 4; i++)
+      writeRandom(nodePath.join(large, `L${String(i)}.bin`), 256 * MIB, buf);
+    for (let i = 0; i < 1000; i++)
+      writeRandom(nodePath.join(small, `S${String(i).padStart(4, '0')}.bin`), 100 * 1024, buf);
     process.stdout.write('done\n');
 
     for (const [name, src, copyTarget] of [
@@ -171,10 +202,13 @@ async function main(): Promise<void> {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
-  const mbs = (bytes: number, ms: number): string => `${((bytes / 1e6) / (ms / 1000)).toFixed(0)} MB/s`;
+  const mbs = (bytes: number, ms: number): string =>
+    `${(bytes / 1e6 / (ms / 1000)).toFixed(0)} MB/s`;
   const pct = (x: number): string => `${(x * 100).toFixed(0)} %`;
   const tool = process.platform === 'win32' ? 'robocopy' : 'cp -R';
-  console.log(`\n| dataset | ${tool} | engine copy phase | copy vs native (target) | engine verified | verified vs native (target ≤ 110 %) |`);
+  console.log(
+    `\n| dataset | ${tool} | engine copy phase | copy vs native (target) | engine verified | verified vs native (target ≤ 110 %) |`,
+  );
   console.log('|---|---|---|---|---|---|');
   let pass = true;
   for (const r of rows) {

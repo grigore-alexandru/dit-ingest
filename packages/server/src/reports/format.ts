@@ -54,14 +54,27 @@ export function reportSections(r: SessionReport): Section[] {
       title: 'Sources',
       table: {
         head: ['Card', 'Serial', 'Capacity', 'Generation', 'Reader', 'Files'],
-        rows: r.sources.map((x) => [x.cardLabel, x.serial, fmtBytes(x.capacityBytes), String(x.generation), x.reader, String(x.totalFiles)]),
+        rows: r.sources.map((x) => [
+          x.cardLabel,
+          x.serial,
+          fmtBytes(x.capacityBytes),
+          String(x.generation),
+          x.reader,
+          String(x.totalFiles),
+        ]),
       },
     },
     {
       title: 'Destinations',
       table: {
         head: ['Drive', 'File system', 'Free before', 'Free after', 'Used'],
-        rows: r.destinations.map((d) => [d.drive, d.fileSystem, fmtBytes(d.freeBeforeBytes), fmtBytes(d.freeAfterBytes), fmtBytes(d.usedBytes)]),
+        rows: r.destinations.map((d) => [
+          d.drive,
+          d.fileSystem,
+          fmtBytes(d.freeBeforeBytes),
+          fmtBytes(d.freeAfterBytes),
+          fmtBytes(d.usedBytes),
+        ]),
       },
     },
     {
@@ -91,7 +104,11 @@ export function reportSections(r: SessionReport): Section[] {
               head: ['File', 'State', 'Reason'],
               rows: [
                 ...r.exclusions.map((e) => [e.path, 'excluded', e.reason]),
-                ...r.problemFiles.map((p) => [p.path, p.status === 'failed' ? 'failed' : 'unreadable', p.reason]),
+                ...r.problemFiles.map((p) => [
+                  p.path,
+                  p.status === 'failed' ? 'failed' : 'unreadable',
+                  p.reason,
+                ]),
               ],
             },
     },
@@ -103,7 +120,12 @@ export function reportSections(r: SessionReport): Section[] {
           ? undefined
           : {
               head: ['File', 'Attempts', 'Result', 'Reason'],
-              rows: r.retries.map((x) => [x.path, String(x.attempts), x.outcome === 'succeeded' ? 'succeeded' : 'failed', x.reason ?? '']),
+              rows: r.retries.map((x) => [
+                x.path,
+                String(x.attempts),
+                x.outcome === 'succeeded' ? 'succeeded' : 'failed',
+                x.reason ?? '',
+              ]),
             },
     },
     {
@@ -111,7 +133,9 @@ export function reportSections(r: SessionReport): Section[] {
       lines: [
         `Total on card: ${String(a.total)}`,
         `Copied ${String(a.copied)} + already present ${String(a.alreadyPresent)} + duplicates ${String(a.duplicates)} + excluded ${String(a.excluded)} + failed ${String(a.failed)} + unreadable ${String(a.unreadable)} = ${String(a.sum)}`,
-        a.closes ? 'The sum closes.' : `THE SUM DOES NOT CLOSE: total ${String(a.total)} ≠ ${String(a.sum)}.`,
+        a.closes
+          ? 'The sum closes.'
+          : `THE SUM DOES NOT CLOSE: total ${String(a.total)} ≠ ${String(a.sum)}.`,
       ],
     },
     {
@@ -144,10 +168,19 @@ export function reportSections(r: SessionReport): Section[] {
     },
     {
       title: 'Timings',
-      lines: [`Start: ${r.timings.startedAtUtc}`, `End: ${r.timings.finishedAtUtc}`, `Duration: ${fmtDuration(r.timings.durationMs)}`],
+      lines: [
+        `Start: ${r.timings.startedAtUtc}`,
+        `End: ${r.timings.finishedAtUtc}`,
+        `Duration: ${fmtDuration(r.timings.durationMs)}`,
+      ],
       table: {
         head: ['Drive', 'Bytes', 'Duration', 'Average speed'],
-        rows: r.timings.perDrive.map((t) => [t.drive, fmtBytes(t.bytes), fmtDuration(t.durationMs), fmtSpeed(t.avgBytesPerSecond)]),
+        rows: r.timings.perDrive.map((t) => [
+          t.drive,
+          fmtBytes(t.bytes),
+          fmtDuration(t.durationMs),
+          fmtSpeed(t.avgBytesPerSecond),
+        ]),
       },
     },
     {

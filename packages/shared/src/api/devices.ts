@@ -40,7 +40,9 @@ export const SourceSchema = z.object({
     totalBytes: BytesSchema,
     /** Detected camera labels, e.g. ["Sony A6400"]. */
     cameras: z.array(z.string()),
-    byCategory: z.array(z.object({ category: z.enum(CATEGORIES), files: CountSchema, bytes: BytesSchema })),
+    byCategory: z.array(
+      z.object({ category: z.enum(CATEGORIES), files: CountSchema, bytes: BytesSchema }),
+    ),
     firstCaptureLocal: LocalDateTimeSchema.nullable(),
     lastCaptureLocal: LocalDateTimeSchema.nullable(),
     scannedAt: IsoUtcSchema.nullable(),
@@ -80,19 +82,32 @@ export type JobSummary = z.infer<typeof JobSummarySchema>;
 export const SingleCopySummarySchema = z.object({
   files: CountSchema,
   bytes: BytesSchema,
-  cards: z.array(z.object({ cardId: CardIdSchema, shortLabel: z.string().nullable(), files: CountSchema })),
+  cards: z.array(
+    z.object({ cardId: CardIdSchema, shortLabel: z.string().nullable(), files: CountSchema }),
+  ),
 });
 export type SingleCopySummary = z.infer<typeof SingleCopySummarySchema>;
 
 /** GET /api/status — `dit status`. */
 export const StatusResponseSchema = z.object({
-  engine: z.object({ version: z.string(), startedAt: IsoUtcSchema, now: IsoUtcSchema, platform: z.enum(['darwin', 'win32']) }),
+  engine: z.object({
+    version: z.string(),
+    startedAt: IsoUtcSchema,
+    now: IsoUtcSchema,
+    platform: z.enum(['darwin', 'win32']),
+  }),
   sources: z.array(SourceSchema),
   destinations: z.array(DestinationSchema),
   jobs: z.array(JobSummarySchema),
   singleCopy: SingleCopySummarySchema,
   /** Projects whose replica sync is waiting for a drive to be connected. */
-  pendingSyncs: z.array(z.object({ projectId: ProjectIdSchema, projectName: z.string(), missingDrives: z.array(z.string()) })),
+  pendingSyncs: z.array(
+    z.object({
+      projectId: ProjectIdSchema,
+      projectName: z.string(),
+      missingDrives: z.array(z.string()),
+    }),
+  ),
 });
 export type StatusResponse = z.infer<typeof StatusResponseSchema>;
 

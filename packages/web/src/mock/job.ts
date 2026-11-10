@@ -94,7 +94,8 @@ export class JobSim {
       }))
       .filter((f) => f.dests.length > 0)
       .sort((a, b) => a.volumeKey.localeCompare(b.volumeKey));
-    for (const d of destinations) if (d.destination.driveId) this.verifyQueues.set(d.destination.driveId, []);
+    for (const d of destinations)
+      if (d.destination.driveId) this.verifyQueues.set(d.destination.driveId, []);
   }
 
   get isActive(): boolean {
@@ -200,7 +201,8 @@ export class JobSim {
 
   /** Files with exactly one Verified destination (for the single-copy banner). */
   singleCopyFiles(): number {
-    return this.files.filter((f) => f.dests.filter((d) => d.status === 'Verified').length === 1).length;
+    return this.files.filter((f) => f.dests.filter((d) => d.status === 'Verified').length === 1)
+      .length;
   }
 
   private fileProgress(f: SimFile): FileProgress {
@@ -210,7 +212,12 @@ export class JobSim {
       sourceVolumeKey: f.volumeKey,
       sizeBytes: f.size,
       status: overall(f),
-      destinations: f.dests.map((d) => ({ driveId: d.driveId, status: d.status, bytesDone: Math.round(d.copied), targetPath: d.targetPath })),
+      destinations: f.dests.map((d) => ({
+        driveId: d.driveId,
+        status: d.status,
+        bytesDone: Math.round(d.copied),
+        targetPath: d.targetPath,
+      })),
       retries: f.retries,
       error: null,
     };
@@ -229,33 +236,36 @@ export class JobSim {
       }
     }
     const live = this.state === 'running';
-    const destinations = this.destinations
-      .flatMap((d) => {
-        const id = d.destination.driveId;
-        if (id === null || !this.files.some((f) => f.dests.some((x) => x.driveId === id))) return [];
-        const folders = new Map<string, FolderProgress>();
-        let dBytes = 0, dDone = 0, fDone = 0, fTotal = 0;
-        for (const f of this.files) {
-          const t = f.dests.find((x) => x.driveId === id);
-          if (!t) continue;
-          const path = dirname(t.targetPath);
-          const fp = folders.get(path) ?? { path, done: 0, total: 0, bytesDone: 0, bytesTotal: 0 };
-          fp.total += 1;
-          fp.bytesTotal += f.size;
-          fp.bytesDone += Math.round(t.copied);
-          if (t.status === 'Verified') {
-            fp.done += 1;
-            fDone += 1;
-          }
-          folders.set(path, fp);
-          dBytes += f.size;
-          dDone += t.copied;
-          fTotal += 1;
+    const destinations = this.destinations.flatMap((d) => {
+      const id = d.destination.driveId;
+      if (id === null || !this.files.some((f) => f.dests.some((x) => x.driveId === id))) return [];
+      const folders = new Map<string, FolderProgress>();
+      let dBytes = 0,
+        dDone = 0,
+        fDone = 0,
+        fTotal = 0;
+      for (const f of this.files) {
+        const t = f.dests.find((x) => x.driveId === id);
+        if (!t) continue;
+        const path = dirname(t.targetPath);
+        const fp = folders.get(path) ?? { path, done: 0, total: 0, bytesDone: 0, bytesTotal: 0 };
+        fp.total += 1;
+        fp.bytesTotal += f.size;
+        fp.bytesDone += Math.round(t.copied);
+        if (t.status === 'Verified') {
+          fp.done += 1;
+          fDone += 1;
         }
-        const rate = live ? (this.destRate.get(id) ?? 0) : 0;
-        const state: ProgressSnapshot['destinations'][number]['state'] =
-          fDone === fTotal ? 'done' : rate > 0 ? 'active' : 'waiting';
-        return [{
+        folders.set(path, fp);
+        dBytes += f.size;
+        dDone += t.copied;
+        fTotal += 1;
+      }
+      const rate = live ? (this.destRate.get(id) ?? 0) : 0;
+      const state: ProgressSnapshot['destinations'][number]['state'] =
+        fDone === fTotal ? 'done' : rate > 0 ? 'active' : 'waiting';
+      return [
+        {
           driveId: id,
           name: d.destination.name,
           state,
@@ -265,8 +275,9 @@ export class JobSim {
           filesDone: fDone,
           filesTotal: fTotal,
           folders: [...folders.values()],
-        }];
-      });
+        },
+      ];
+    });
     const sources = this.sources
       .filter((s) => this.files.some((f) => f.volumeKey === s.source.volume.volumeKey))
       .map((s) => {
@@ -282,7 +293,12 @@ export class JobSim {
       });
     const files = full
       ? this.files.map((f) => this.fileProgress(f))
-      : this.files.filter((f) => this.changed.has(f.fileId) || overall(f) === 'Copying' || overall(f) === 'Verifying').map((f) => this.fileProgress(f));
+      : this.files
+          .filter(
+            (f) =>
+              this.changed.has(f.fileId) || overall(f) === 'Copying' || overall(f) === 'Verifying',
+          )
+          .map((f) => this.fileProgress(f));
     if (consume) {
       this.changed.clear();
       this.seq += 1;
@@ -292,7 +308,13 @@ export class JobSim {
       seq: this.seq,
       at: new Date(this.now()).toISOString() as IsoUtc,
       state: this.state,
-      totals: { files: this.files.length, filesVerified, filesFailed: 0, bytes, bytesDone: Math.round(bytesDone) },
+      totals: {
+        files: this.files.length,
+        filesVerified,
+        filesFailed: 0,
+        bytes,
+        bytesDone: Math.round(bytesDone),
+      },
       bytesPerSec: live ? destinations.reduce((s, d) => s + d.bytesPerSec, 0) : 0,
       sources,
       destinations,

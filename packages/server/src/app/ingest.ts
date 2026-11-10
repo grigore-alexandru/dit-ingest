@@ -10,9 +10,20 @@ import type {
   ReportFileOutcome,
   ReportInput,
 } from '@dit/shared';
-import { committedRecords, CopyJob, createRealIo, type CopyPlanInput, type JobSummary } from '../engine/index.js';
+import {
+  committedRecords,
+  CopyJob,
+  createRealIo,
+  type CopyPlanInput,
+  type JobSummary,
+} from '../engine/index.js';
 import { DitError } from '../errors/index.js';
-import { collectSourceFacts, registerFoundCopies, revalidate, toCopyPlanInput } from '../planner/index.js';
+import {
+  collectSourceFacts,
+  registerFoundCopies,
+  revalidate,
+  toCopyPlanInput,
+} from '../planner/index.js';
 import type { App, DestRuntime, JobRecord, PlanEntry } from './app.js';
 import { ProgressModel } from './progress.js';
 import { saveAndWriteReport, type ReportContext } from './reports.js';
@@ -21,7 +32,12 @@ import { RegistrySink } from './sink.js';
 export const TERMINAL = new Set<string>(['completed', 'failed', 'cancelled']);
 
 /** `_DIT/project.json` in the project folder of a destination (project identity travels with the drive). */
-async function ensureProjectFolder(app: App, d: DestRuntime, folder: string, plan: FrozenPlan): Promise<void> {
+async function ensureProjectFolder(
+  app: App,
+  d: DestRuntime,
+  folder: string,
+  plan: FrozenPlan,
+): Promise<void> {
   const projectRoot = nodePath.join(d.root, folder);
   const file = nodePath.join(projectRoot, '_DIT', 'project.json');
   if (fs.existsSync(file)) return;
@@ -43,7 +59,9 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
   if (entry.meta.state === 'expired')
     throw new DitError('PLAN_EXPIRED', entry.meta.expiredReason ?? 'Plan expired', { planId });
   if (entry.meta.state !== 'approved' || entry.plan.approval === null)
-    throw new DitError('PLAN_NOT_APPROVABLE', `Plan is ${entry.meta.state}; approve it first`, { planId });
+    throw new DitError('PLAN_NOT_APPROVABLE', `Plan is ${entry.meta.state}; approve it first`, {
+      planId,
+    });
   const plan = entry.plan as FrozenPlan;
 
   const connected = await app.destRuntimes();
@@ -64,7 +82,10 @@ export async function startIngest(app: App, planId: string): Promise<Job> {
   if (check.status === 'expired') {
     const reason = check.reasons.map((r) => r.message).join('; ');
     expirePlan(app, entry, reason);
-    throw new DitError('PLAN_EXPIRED', `Plan expired: ${reason}`, { planId, reasons: check.reasons });
+    throw new DitError('PLAN_EXPIRED', `Plan expired: ${reason}`, {
+      planId,
+      reasons: check.reasons,
+    });
   }
 
   for (const d of dests) await app.openRegistry(d);
@@ -138,7 +159,12 @@ function projectRelOf(plan: FrozenPlan): (destId: string, rel: string) => string
 }
 
 /** Progress model of an ingest job over its frozen plan. */
-function ingestModel(app: App, entry: PlanEntry, jobId: JobId, input: CopyPlanInput): ProgressModel {
+function ingestModel(
+  app: App,
+  entry: PlanEntry,
+  jobId: JobId,
+  input: CopyPlanInput,
+): ProgressModel {
   const plan = entry.plan as FrozenPlan;
   const projectRel = projectRelOf(plan);
   return new ProgressModel(
@@ -147,10 +173,19 @@ function ingestModel(app: App, entry: PlanEntry, jobId: JobId, input: CopyPlanIn
       itemId: it.itemId,
       sourceVolumeKey: plan.items.find((p) => p.itemId === it.itemId)?.sourceId ?? '',
       sizeBytes: it.sizeBytes,
-      targets: it.targets.map((t) => ({ driveId: t.destinationId, targetPath: projectRel(t.destinationId, t.relPath) })),
+      targets: it.targets.map((t) => ({
+        driveId: t.destinationId,
+        targetPath: projectRel(t.destinationId, t.relPath),
+      })),
     })),
-    plan.destinations.map((d) => ({ driveId: d.destinationId, name: entry.meta.driveNames[d.destinationId] ?? d.destinationId })),
-    plan.sources.map((s) => ({ volumeKey: s.sourceId, label: entry.meta.sourceLabels[s.sourceId] ?? s.label ?? s.sourceId })),
+    plan.destinations.map((d) => ({
+      driveId: d.destinationId,
+      name: entry.meta.driveNames[d.destinationId] ?? d.destinationId,
+    })),
+    plan.sources.map((s) => ({
+      volumeKey: s.sourceId,
+      label: entry.meta.sourceLabels[s.sourceId] ?? s.label ?? s.sourceId,
+    })),
   );
 }
 
@@ -175,7 +210,11 @@ export function newIngestRecord(app: App, entry: PlanEntry, job: JobRecord['job'
 }
 
 /** Engine input with source paths moved to where each source is mounted now (a card can remount elsewhere). */
-function rebased(entry: PlanEntry, input: CopyPlanInput, roots: Map<string, string> | null): CopyPlanInput {
+function rebased(
+  entry: PlanEntry,
+  input: CopyPlanInput,
+  roots: Map<string, string> | null,
+): CopyPlanInput {
   if (roots === null) return input;
   const plan = entry.plan as FrozenPlan;
   const sourceOf = new Map(plan.items.map((it) => [it.itemId, it.sourceId]));
@@ -185,7 +224,13 @@ function rebased(entry: PlanEntry, input: CopyPlanInput, roots: Map<string, stri
       const sid = sourceOf.get(it.itemId) ?? '';
       const was = entry.roots[sid] ?? plan.sources.find((s) => s.sourceId === sid)?.root;
       const now = roots.get(sid);
-      if (was === undefined || now === undefined || was === now || !it.sourceAbsPath.startsWith(was)) return it;
+      if (
+        was === undefined ||
+        now === undefined ||
+        was === now ||
+        !it.sourceAbsPath.startsWith(was)
+      )
+        return it;
       return { ...it, sourceAbsPath: now + it.sourceAbsPath.slice(was.length) };
     }),
   };
@@ -251,18 +296,30 @@ export function launchIngest(
       kind: 'decision',
       subject: 'Job',
       decision: 'Resumed after an interruption',
-      reason: 'Copies verified before the interruption were kept; unfinished files restarted from zero',
+      reason:
+        'Copies verified before the interruption were kept; unfinished files restarted from zero',
       atUtc: app.now(),
     });
-  const disks = new Map<string, string>(dests.map((d) => [d.driveId, d.volume.physicalDiskKey ?? `drive:${d.driveId}`]));
+  const disks = new Map<string, string>(
+    dests.map((d) => [d.driveId, d.volume.physicalDiskKey ?? `drive:${d.driveId}`]),
+  );
   const syncStatuses = (): void => {
     for (const s of job.statuses()) {
-      model.set(s.itemId, s.destinationId, s.status, s.finalRelPath === undefined ? undefined : projectRel(s.destinationId, s.finalRelPath));
+      model.set(
+        s.itemId,
+        s.destinationId,
+        s.status,
+        s.finalRelPath === undefined ? undefined : projectRel(s.destinationId, s.finalRelPath),
+      );
     }
     for (const r of sink.records) {
       const it = plan.items.find((p) => p.itemId === r.itemId);
       const src = plan.sources.find((s) => s.sourceId === it?.sourceId);
-      const c = record.copies.get(r.itemId) ?? { cardId: src?.cardId ?? null, bytes: r.sizeBytes, disks: new Set<string>() };
+      const c = record.copies.get(r.itemId) ?? {
+        cardId: src?.cardId ?? null,
+        bytes: r.sizeBytes,
+        disks: new Set<string>(),
+      };
       c.disks.add(disks.get(r.destinationId) ?? r.destinationId);
       record.copies.set(r.itemId, c);
     }
@@ -328,11 +385,25 @@ export function launchIngest(
     } catch {
       // ignore
     }
-    await writeIngestReport(app, { plan, dests, summary, startedAt, endedAt, events, statusOf: (i, d) => model.statusOf(i, d) });
+    await writeIngestReport(app, {
+      plan,
+      dests,
+      summary,
+      startedAt,
+      endedAt,
+      events,
+      statusOf: (i, d) => model.statusOf(i, d),
+    });
     record.job.error =
-      summary.state === 'failed' ? `${String(summary.failed)} failed, ${String(summary.unreadable)} unreadable` : null;
+      summary.state === 'failed'
+        ? `${String(summary.failed)} failed, ${String(summary.unreadable)} unreadable`
+        : null;
     const ok = summary.state === 'completed';
-    const title = ok ? 'Ingest complete' : summary.state === 'cancelled' ? 'Ingest cancelled' : 'Ingest finished with errors';
+    const title = ok
+      ? 'Ingest complete'
+      : summary.state === 'cancelled'
+        ? 'Ingest cancelled'
+        : 'Ingest finished with errors';
     const body = `${String(summary.verified + summary.skipped)} copies verified · ${app.projectFolderName(plan.project)}`;
     await app.notifier.notify({ title, body, kind: ok ? 'finished' : 'error' });
     app.emit({
@@ -356,7 +427,12 @@ export function launchIngest(
       app.setJobState(record, 'failed', (e as Error).message);
       app.logger.error({ err: (e as Error).message, jobId }, 'ingest job crashed');
     });
-  const liveRoots = new Map(plan.sources.map((s) => [s.sourceId, roots?.get(s.sourceId) ?? entry.roots[s.sourceId] ?? s.root]));
+  const liveRoots = new Map(
+    plan.sources.map((s) => [
+      s.sourceId,
+      roots?.get(s.sourceId) ?? entry.roots[s.sourceId] ?? s.root,
+    ]),
+  );
   record.control = {
     pause: () => job.pause(),
     // Resolves once the job runs again; validation errors (card missing, card changed) reach the caller.
@@ -364,10 +440,14 @@ export function launchIngest(
       const at = await resumableAt(app, entry);
       for (const [sid, root] of at.roots)
         if (liveRoots.get(sid) !== root)
-          throw new DitError('SOURCE_GONE', 'The card is mounted at another path; restart the engine to resume', {
-            sourceId: sid,
-            root,
-          });
+          throw new DitError(
+            'SOURCE_GONE',
+            'The card is mounted at another path; restart the engine to resume',
+            {
+              sourceId: sid,
+              root,
+            },
+          );
       void run(job.resume());
     },
     cancel: () => job.cancel(),
@@ -394,13 +474,18 @@ export async function resumableAt(
       for (const c of app.sourceRuntimes())
         if (c.kind === 'card' && c.entry !== null && c.entry.card === null)
           await app.devices.identifyCard(c.volumeKey).catch(() => undefined);
-      root = app.sourceRuntimes().find((c) => c.kind === 'card' && c.entry?.card?.cardId === s.cardId)?.root;
+      root = app
+        .sourceRuntimes()
+        .find((c) => c.kind === 'card' && c.entry?.card?.cardId === s.cardId)?.root;
     } else {
       const was = entry.roots[s.sourceId] ?? s.root;
       if (fs.existsSync(was)) root = was;
     }
     if (root === undefined)
-      throw new DitError('SOURCE_GONE', `Connect ${label} to resume`, { sourceId: s.sourceId, cardId: s.cardId });
+      throw new DitError('SOURCE_GONE', `Connect ${label} to resume`, {
+        sourceId: s.sourceId,
+        cardId: s.cardId,
+      });
     roots.set(s.sourceId, root);
   }
   const connected = await app.destRuntimes();
@@ -408,9 +493,13 @@ export async function resumableAt(
   for (const d of plan.destinations) {
     const live = connected.find((c) => c.driveId === d.destinationId);
     if (live === undefined)
-      throw new DitError('DESTINATION_GONE', `Connect ${entry.meta.driveNames[d.destinationId] ?? d.destinationId} to resume`, {
-        destinationId: d.destinationId,
-      });
+      throw new DitError(
+        'DESTINATION_GONE',
+        `Connect ${entry.meta.driveNames[d.destinationId] ?? d.destinationId} to resume`,
+        {
+          destinationId: d.destinationId,
+        },
+      );
     dests.push(live);
   }
   const facts = [];
@@ -420,7 +509,8 @@ export async function resumableAt(
     destinations: await Promise.all(dests.map((d) => app.destinationInfo(d))),
   });
   // Free space shrank by what was already copied; the engine pauses on a real shortage (NO_SPACE).
-  const reasons = check.status === 'expired' ? check.reasons.filter((r) => r.code !== 'insufficient-space') : [];
+  const reasons =
+    check.status === 'expired' ? check.reasons.filter((r) => r.code !== 'insufficient-space') : [];
   if (reasons.length > 0) {
     const reason = reasons.map((r) => r.message).join('; ');
     expirePlan(app, entry, reason);
@@ -445,7 +535,11 @@ function outcomeOf(it: PlanItem, x: IngestReportInput): ReportFileOutcome {
     case 'excluded':
       return { ...base, status: 'excluded', reason: it.excludeReason ?? it.reason ?? 'excluded' };
     case 'duplicate':
-      return { ...base, status: 'duplicate', reason: `same content as ${it.duplicateOf ?? 'another file'}` };
+      return {
+        ...base,
+        status: 'duplicate',
+        reason: `same content as ${it.duplicateOf ?? 'another file'}`,
+      };
     case 'already-present':
       return { ...base, status: 'alreadyPresent' };
     case 'inbox':
@@ -454,7 +548,8 @@ function outcomeOf(it: PlanItem, x: IngestReportInput): ReportFileOutcome {
       const writes = it.targets.filter((t) => t.state !== 'existing');
       const st = writes.map((t) => x.statusOf(it.itemId, t.destinationId) ?? 'Pending');
       if (st.every((s) => s === 'Verified')) return { ...base, status: 'copied' };
-      if (st.includes('Unreadable')) return { ...base, status: 'unreadable', reason: 'source read failed after retries' };
+      if (st.includes('Unreadable'))
+        return { ...base, status: 'unreadable', reason: 'source read failed after retries' };
       return { ...base, status: 'failed', reason: `status ${st.join('/')}` };
     }
   }
@@ -472,7 +567,9 @@ async function writeIngestReport(app: App, x: IngestReportInput): Promise<void> 
     }
   };
   const durationMs = Math.max(1, Date.parse(x.endedAt) - Date.parse(x.startedAt));
-  const failedCopies = files.filter((f) => f.status === 'failed' || f.status === 'unreadable').length;
+  const failedCopies = files.filter(
+    (f) => f.status === 'failed' || f.status === 'unreadable',
+  ).length;
   const copied = files.filter((f) => f.status === 'copied');
   const input: ReportInput = {
     session: {
@@ -510,7 +607,11 @@ async function writeIngestReport(app: App, x: IngestReportInput): Promise<void> 
     integrity: {
       hashAlgorithm: 'xxh128',
       mhlFiles: [
-        ...new Set(x.summary.mhl.flatMap((m) => (m.manifestPath === undefined ? [] : [nodePath.basename(m.manifestPath)]))),
+        ...new Set(
+          x.summary.mhl.flatMap((m) =>
+            m.manifestPath === undefined ? [] : [nodePath.basename(m.manifestPath)],
+          ),
+        ),
       ],
       verifications: [
         {
@@ -551,7 +652,8 @@ async function writeIngestReport(app: App, x: IngestReportInput): Promise<void> 
     else if (f.status === 'duplicate') row.duplicates += 1;
     else if (f.status === 'excluded') {
       row.excluded += 1;
-      excludedByReason[f.reason ?? 'excluded'] = (excludedByReason[f.reason ?? 'excluded'] ?? 0) + 1;
+      excludedByReason[f.reason ?? 'excluded'] =
+        (excludedByReason[f.reason ?? 'excluded'] ?? 0) + 1;
     } else if (f.status === 'unreadable') row.unreadable += 1;
     else row.failed += 1;
   }
@@ -560,7 +662,14 @@ async function writeIngestReport(app: App, x: IngestReportInput): Promise<void> 
     projectId: plan.project.projectId,
     projectRoots: plan.destinations.flatMap((d) => {
       const live = x.dests.find((r) => r.driveId === d.destinationId);
-      return live === undefined ? [] : [{ driveId: d.destinationId as DriveId, root: nodePath.join(live.root, d.projectFolder) }];
+      return live === undefined
+        ? []
+        : [
+            {
+              driveId: d.destinationId as DriveId,
+              root: nodePath.join(live.root, d.projectFolder),
+            },
+          ];
     }),
     sourceRows: [...bySource.values()],
     excludedByReason,

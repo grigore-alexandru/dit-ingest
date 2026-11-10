@@ -33,7 +33,9 @@ import {
  */
 const enumOf =
   <T extends string>() =>
-  <const A extends readonly [T, ...T[]]>(values: A & ([T] extends [A[number]] ? unknown : never)): A =>
+  <const A extends readonly [T, ...T[]]>(
+    values: A & ([T] extends [A[number]] ? unknown : never),
+  ): A =>
     values;
 
 export const DEVICE_KINDS = enumOf<DeviceKind>()([
@@ -72,7 +74,12 @@ export const CARD_RECOGNITIONS = enumOf<CardRecognition>()([
   'reformatted',
   'unknown',
 ]);
-export const REPLICA_STATUSES = enumOf<ReplicaStatus>()(['in-sync', 'behind', 'divergent', 'missing']);
+export const REPLICA_STATUSES = enumOf<ReplicaStatus>()([
+  'in-sync',
+  'behind',
+  'divergent',
+  'missing',
+]);
 export const JOB_STATES = enumOf<JobState>()([
   'pending',
   'running',

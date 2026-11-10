@@ -23,11 +23,14 @@ afterEach(() => {
   engine.dispose();
 });
 
-const make = (warmupSec = 0) => (engine = new MockEngine({ autoTick: false, latencyMs: 0, warmupSec }));
+const make = (warmupSec = 0) =>
+  (engine = new MockEngine({ autoTick: false, latencyMs: 0, warmupSec }));
 
 async function goproPlan(e: MockEngine) {
   const projectId = (await e.listProjects()).projects[0]?.settings.projectId ?? '';
-  const dests = (await e.getDestinations()).destinations.filter((d) => d.connected).map((d) => d.driveId ?? '');
+  const dests = (await e.getDestinations()).destinations
+    .filter((d) => d.connected)
+    .map((d) => d.driveId ?? '');
   return e.buildPlan({ projectId, sources: ['disk5s1'], destinations: dests });
 }
 
@@ -53,13 +56,18 @@ describe('mock engine conforms to the API contract', () => {
   it('streams contract-valid events: hello, full snapshot, then deltas at ≤ 10 Hz', async () => {
     const e = make(5);
     const events: ServerEvent[] = [];
-    const dispose = e.connect({ onEvent: (ev) => events.push(ServerEventSchema.parse(ev)), onState: () => undefined });
+    const dispose = e.connect({
+      onEvent: (ev) => events.push(ServerEventSchema.parse(ev)),
+      onState: () => undefined,
+    });
     await new Promise((r) => setTimeout(r, 80));
     expect(events[0]?.type).toBe('hello');
     const first = events.find((ev) => ev.type === 'job.progress');
     expect(first?.type === 'job.progress' && first.snapshot.full).toBe(true);
     for (let i = 0; i < 10; i++) e.tick(1 / MAX_PROGRESS_HZ);
-    const progress = events.filter((ev): ev is Extract<ServerEvent, { type: 'job.progress' }> => ev.type === 'job.progress');
+    const progress = events.filter(
+      (ev): ev is Extract<ServerEvent, { type: 'job.progress' }> => ev.type === 'job.progress',
+    );
     expect(progress.length).toBe(11); // 1 full + 10 deltas for 1 s of ticks
     const seqs = progress.map((p) => p.snapshot.seq);
     expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
@@ -84,20 +92,32 @@ describe('mock plan flow', () => {
     const plan = await goproPlan(e);
     expect(plan.inbox.length).toBe(2);
     expect(plan.approvable).toBe(false);
-    await expect(e.approvePlan(plan.planId, { planHash: plan.planHash })).rejects.toMatchObject({ code: 'PLAN_NOT_APPROVABLE' });
+    await expect(e.approvePlan(plan.planId, { planHash: plan.planHash })).rejects.toMatchObject({
+      code: 'PLAN_NOT_APPROVABLE',
+    });
 
     const edited = await e.editPlan(plan.planId, {
-      edits: [{ op: 'assign-inbox', refs: { itemIds: plan.inbox.map((i) => i.itemId) }, target: { kind: 'unsorted' } }],
+      edits: [
+        {
+          op: 'assign-inbox',
+          refs: { itemIds: plan.inbox.map((i) => i.itemId) },
+          target: { kind: 'unsorted' },
+        },
+      ],
     });
     expect(edited.inbox).toEqual([]);
     expect(edited.approvable).toBe(true);
     expect(edited.planHash).not.toBe(plan.planHash);
     expect(edited.items.filter((i) => i.targetPath?.startsWith('Unsorted/'))).toHaveLength(2);
 
-    await expect(e.approvePlan(plan.planId, { planHash: plan.planHash })).rejects.toBeInstanceOf(ApiRequestError);
+    await expect(e.approvePlan(plan.planId, { planHash: plan.planHash })).rejects.toBeInstanceOf(
+      ApiRequestError,
+    );
     const approved = await e.approvePlan(plan.planId, { planHash: edited.planHash });
     expect(approved.state).toBe('approved');
-    await expect(e.editPlan(plan.planId, { edits: [{ op: 'set-camera-label', cameraKey: 'x', label: 'y' }] })).rejects.toMatchObject({ code: 'PLAN_NOT_APPROVABLE' });
+    await expect(
+      e.editPlan(plan.planId, { edits: [{ op: 'set-camera-label', cameraKey: 'x', label: 'y' }] }),
+    ).rejects.toMatchObject({ code: 'PLAN_NOT_APPROVABLE' });
   });
 
   it('a camera offset correction moves every file of that camera', async () => {
@@ -105,10 +125,14 @@ describe('mock plan flow', () => {
     const plan = await goproPlan(e);
     const cam = plan.cameras[0];
     const before = plan.items.find((i) => i.captureLocal !== null);
-    const edited = await e.editPlan(plan.planId, { edits: [{ op: 'set-camera-offset', cameraKey: cam?.cameraKey ?? '', offsetMinutes: 60 }] });
+    const edited = await e.editPlan(plan.planId, {
+      edits: [{ op: 'set-camera-offset', cameraKey: cam?.cameraKey ?? '', offsetMinutes: 60 }],
+    });
     const after = edited.items.find((i) => i.itemId === before?.itemId);
     expect(edited.cameras[0]?.clock).toMatchObject({ offsetMinutes: 60, source: 'user' });
-    expect(Date.parse(`${after?.captureLocal ?? ''}Z`)).toBe(Date.parse(`${before?.captureLocal ?? ''}Z`) - 3600_000);
+    expect(Date.parse(`${after?.captureLocal ?? ''}Z`)).toBe(
+      Date.parse(`${before?.captureLocal ?? ''}Z`) - 3600_000,
+    );
   });
 
   it('accounting closes for every source', async () => {
@@ -123,7 +147,15 @@ describe('mock plan flow', () => {
   it('an approved plan runs to completion and emits job.state + safe-to-format', async () => {
     const e = make();
     const plan = await goproPlan(e);
-    const edited = await e.editPlan(plan.planId, { edits: [{ op: 'assign-inbox', refs: { itemIds: plan.inbox.map((i) => i.itemId) }, target: { kind: 'unsorted' } }] });
+    const edited = await e.editPlan(plan.planId, {
+      edits: [
+        {
+          op: 'assign-inbox',
+          refs: { itemIds: plan.inbox.map((i) => i.itemId) },
+          target: { kind: 'unsorted' },
+        },
+      ],
+    });
     await e.approvePlan(plan.planId, { planHash: edited.planHash });
     const events: ServerEvent[] = [];
     e.connect({ onEvent: (ev) => events.push(ev), onState: () => undefined });
@@ -132,8 +164,14 @@ describe('mock plan flow', () => {
     const final = await e.getJob(job.jobId);
     expect(final.state).toBe('completed');
     expect(final.progress.totals.filesVerified).toBe(final.progress.totals.files);
-    expect(events.some((ev) => ev.type === 'job.state' && ev.jobId === job.jobId && ev.state === 'completed')).toBe(true);
-    expect(events.some((ev) => ev.type === 'notification' && ev.notification.kind === 'safe-to-format')).toBe(true);
+    expect(
+      events.some(
+        (ev) => ev.type === 'job.state' && ev.jobId === job.jobId && ev.state === 'completed',
+      ),
+    ).toBe(true);
+    expect(
+      events.some((ev) => ev.type === 'notification' && ev.notification.kind === 'safe-to-format'),
+    ).toBe(true);
   });
 
   it('pause stops progress; disconnect makes HTTP fail and stops events', async () => {

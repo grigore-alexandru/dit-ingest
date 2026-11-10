@@ -1,7 +1,13 @@
 import type { DeviceKind } from '@dit/shared';
 import type { ReactElement } from 'react';
 
-const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+const S = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.5,
+  strokeLinejoin: 'round' as const,
+  strokeLinecap: 'round' as const,
+};
 
 /** Custom 32×32 line icons, auto-selected from the engine's device classification. */
 const PATHS: Record<DeviceKind, ReactElement> = {
@@ -82,16 +88,37 @@ export const DEVICE_LABEL: Record<DeviceKind, string> = {
 
 export function DeviceIcon({ kind, size = 32 }: { kind: DeviceKind; size?: number }) {
   return (
-    <svg className="devicon" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={DEVICE_LABEL[kind]}>
+    <svg
+      className="devicon"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      role="img"
+      aria-label={DEVICE_LABEL[kind]}
+    >
       {PATHS[kind]}
     </svg>
   );
 }
 
 /** Same icon drawn inside an outer SVG (schematic) at x,y. */
-export function DeviceGlyph({ kind, x, y, size = 32 }: { kind: DeviceKind; x: number; y: number; size?: number }) {
+export function DeviceGlyph({
+  kind,
+  x,
+  y,
+  size = 32,
+}: {
+  kind: DeviceKind;
+  x: number;
+  y: number;
+  size?: number;
+}) {
   return (
-    <g transform={`translate(${String(x)} ${String(y)}) scale(${String(size / 32)})`} className="devicon" aria-label={DEVICE_LABEL[kind]}>
+    <g
+      transform={`translate(${String(x)} ${String(y)}) scale(${String(size / 32)})`}
+      className="devicon"
+      aria-label={DEVICE_LABEL[kind]}
+    >
       {PATHS[kind]}
     </g>
   );

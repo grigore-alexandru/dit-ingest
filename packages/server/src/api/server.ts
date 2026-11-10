@@ -80,7 +80,13 @@ function sameToken(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-function sendError(reply: FastifyReply, status: number, code: string, message: string, details?: Record<string, unknown>): void {
+function sendError(
+  reply: FastifyReply,
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+): void {
   void reply
     .code(status)
     .header('cache-control', 'no-store')
@@ -101,17 +107,19 @@ const MIME: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-type Handler = (input: { params: Record<string, string>; query: Record<string, unknown>; body: unknown }) => Promise<unknown>;
+type Handler = (input: {
+  params: Record<string, string>;
+  query: Record<string, unknown>;
+  body: unknown;
+}) => Promise<unknown>;
 
 function handlers(app: App): Record<ApiRouteName, Handler> {
-  type In<N extends ApiRouteName, K extends 'params' | 'query' | 'body'> = (typeof API_ROUTES)[N] extends Record<
-    K,
-    infer S
-  >
-    ? S extends z.ZodTypeAny
-      ? z.output<S>
-      : never
-    : never;
+  type In<N extends ApiRouteName, K extends 'params' | 'query' | 'body'> =
+    (typeof API_ROUTES)[N] extends Record<K, infer S>
+      ? S extends z.ZodTypeAny
+        ? z.output<S>
+        : never
+      : never;
   const p = <N extends ApiRouteName>(_n: N, v: unknown) => v as In<N, 'params'>;
   const b = <N extends ApiRouteName>(_n: N, v: unknown) => v as In<N, 'body'>;
   const q = <N extends ApiRouteName>(_n: N, v: unknown) => v as In<N, 'query'>;
@@ -126,17 +134,22 @@ function handlers(app: App): Record<ApiRouteName, Handler> {
     listProjects: async () => ({ projects: await app.listProjects() }),
     getProject: ({ params }) => app.toApiProject(p('getProject', params).id),
     createProject: ({ body }) => app.createProject(b('createProject', body)),
-    updateProject: ({ params, body }) => app.updateProject(p('updateProject', params).id, b('updateProject', body)),
-    deleteProject: ({ params }) => Promise.resolve(app.deleteProject(p('deleteProject', params).id)),
+    updateProject: ({ params, body }) =>
+      app.updateProject(p('updateProject', params).id, b('updateProject', body)),
+    deleteProject: ({ params }) =>
+      Promise.resolve(app.deleteProject(p('deleteProject', params).id)),
     scan: async ({ body }) => {
       const x = b('scan', body);
       return { sources: await app.scan(x.sources, x.folderPaths) };
     },
     buildPlan: ({ body }) => app.buildPlan(b('buildPlan', body)),
     getPlan: ({ params }) => Promise.resolve(app.apiPlan(p('getPlan', params).id)),
-    editPlan: ({ params, body }) => Promise.resolve(app.editPlan(p('editPlan', params).id, b('editPlan', body))),
+    editPlan: ({ params, body }) =>
+      Promise.resolve(app.editPlan(p('editPlan', params).id, b('editPlan', body))),
     approvePlan: ({ params, body }) =>
-      Promise.resolve(app.approvePlan(p('approvePlan', params).id, b('approvePlan', body).planHash)),
+      Promise.resolve(
+        app.approvePlan(p('approvePlan', params).id, b('approvePlan', body).planHash),
+      ),
     createJob: ({ body }) => startIngest(app, b('createJob', body).planId),
     getJob: ({ params }) => Promise.resolve(app.apiJob(p('getJob', params).id)),
     pauseJob: ({ params }) => app.jobAction(p('pauseJob', params).id, 'pause'),
@@ -147,7 +160,8 @@ function handlers(app: App): Record<ApiRouteName, Handler> {
       return startVerify(app, x.target, x.mode);
     },
     proposeSync: ({ body }) => proposeSync(app, b('proposeSync', body).projectId),
-    approveSync: ({ params, body }) => Promise.resolve(approveSync(app, p('approveSync', params).id, b('approveSync', body))),
+    approveSync: ({ params, body }) =>
+      Promise.resolve(approveSync(app, p('approveSync', params).id, b('approveSync', body))),
     listReports: ({ query }) => {
       const x = q('listReports', query);
       return Promise.resolve({ reports: listReports(app, x.projectId, x.limit) });
@@ -167,7 +181,8 @@ function handlers(app: App): Record<ApiRouteName, Handler> {
       return eject(app, x.volumeKey, x.allowUnverified);
     },
     listTemplates: () => Promise.resolve({ templates: app.templates() }),
-    putTemplate: ({ params, body }) => Promise.resolve(app.putTemplate(p('putTemplate', params).id, b('putTemplate', body))),
+    putTemplate: ({ params, body }) =>
+      Promise.resolve(app.putTemplate(p('putTemplate', params).id, b('putTemplate', body))),
     getThumbnail: () => Promise.reject(new DitError('INTERNAL', 'binary route', {})),
   };
 }
@@ -178,7 +193,11 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
   const webDir = opts.webDir ?? process.env.DIT_WEB_DIR ?? defaultWebDir();
   const allowedHosts = new Set([`127.0.0.1:${String(port)}`, `localhost:${String(port)}`]);
   const allowedOrigins = new Set([...allowedHosts].map((h) => `http://${h}`));
-  const server = Fastify({ logger: false, bodyLimit: 4 * 1024 * 1024, forceCloseConnections: true });
+  const server = Fastify({
+    logger: false,
+    bodyLimit: 4 * 1024 * 1024,
+    forceCloseConnections: true,
+  });
   // Upgraded (WebSocket) sockets are not tracked by forceCloseConnections: destroy them on shutdown.
   const upgraded = new Set<Duplex>();
   server.server.on('upgrade', (_req: unknown, socket: Duplex) => {
@@ -208,8 +227,16 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
   server.addHook('onRequest', (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
     const host = (req.headers.host ?? '').toLowerCase();
     const origin = req.headers.origin;
-    if (!allowedHosts.has(host) || (origin !== undefined && !allowedOrigins.has(origin.toLowerCase()))) {
-      sendError(reply, 403, 'UNAUTHORIZED', 'Requests are only accepted from this computer (localhost)');
+    if (
+      !allowedHosts.has(host) ||
+      (origin !== undefined && !allowedOrigins.has(origin.toLowerCase()))
+    ) {
+      sendError(
+        reply,
+        403,
+        'UNAUTHORIZED',
+        'Requests are only accepted from this computer (localhost)',
+      );
       return;
     }
     const url = req.url.split('?')[0] ?? '';
@@ -219,7 +246,10 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
         const protos = (req.headers['sec-websocket-protocol'] ?? '')
           .split(',')
           .map((s) => s.trim());
-        presented = protos.find((s) => s.startsWith(EVENTS_BEARER_PREFIX))?.slice(EVENTS_BEARER_PREFIX.length) ?? '';
+        presented =
+          protos
+            .find((s) => s.startsWith(EVENTS_BEARER_PREFIX))
+            ?.slice(EVENTS_BEARER_PREFIX.length) ?? '';
       } else {
         const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? '');
         presented = m?.[1] ?? '';
@@ -234,23 +264,35 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
 
   await server.register(fastifyWebsocket, {
     options: {
-      handleProtocols: (protocols: Set<string>) => (protocols.has(EVENTS_PROTOCOL) ? EVENTS_PROTOCOL : false),
+      handleProtocols: (protocols: Set<string>) =>
+        protocols.has(EVENTS_PROTOCOL) ? EVENTS_PROTOCOL : false,
     },
   });
 
   const impl = handlers(app);
-  for (const [name, route] of Object.entries(API_ROUTES) as [ApiRouteName, (typeof API_ROUTES)[ApiRouteName]][]) {
+  for (const [name, route] of Object.entries(API_ROUTES) as [
+    ApiRouteName,
+    (typeof API_ROUTES)[ApiRouteName],
+  ][]) {
     server.route({
       method: route.method,
       url: route.path,
       handler: async (req, reply) => {
-        const parse = (schema: z.ZodTypeAny | undefined, value: unknown, where: string): unknown => {
+        const parse = (
+          schema: z.ZodTypeAny | undefined,
+          value: unknown,
+          where: string,
+        ): unknown => {
           if (schema === undefined) return value;
           const r = schema.safeParse(value ?? (where === 'body' ? {} : value));
           if (!r.success)
-            throw new DitError('INVALID_INPUT', `Invalid ${where}: ${r.error.issues.map((i) => `${i.path.join('.') || '(root)'} ${i.message}`).join('; ')}`, {
-              issues: r.error.issues,
-            });
+            throw new DitError(
+              'INVALID_INPUT',
+              `Invalid ${where}: ${r.error.issues.map((i) => `${i.path.join('.') || '(root)'} ${i.message}`).join('; ')}`,
+              {
+                issues: r.error.issues,
+              },
+            );
           return r.data;
         };
         const def = route as { params?: z.ZodTypeAny; query?: z.ZodTypeAny; body?: z.ZodTypeAny };
@@ -260,17 +302,27 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
         reply.header('cache-control', 'no-store');
         if (name === 'getThumbnail') {
           const buf = await app.thumbnail(params.id ?? '');
-          return reply.header('cache-control', 'private, max-age=86400').type('image/jpeg').send(buf);
+          return reply
+            .header('cache-control', 'private, max-age=86400')
+            .type('image/jpeg')
+            .send(buf);
         }
         if (name === 'getReportFile') {
-          const f = await reportFile(app, params.id ?? '', (params.kind ?? 'json') as 'html' | 'pdf' | 'json');
+          const f = await reportFile(
+            app,
+            params.id ?? '',
+            (params.kind ?? 'json') as 'html' | 'pdf' | 'json',
+          );
           return reply.type(f.type).send(f.body);
         }
         const out = await impl[name]({ params, query, body });
         if (route.response === 'binary') return reply.send(out);
         const checked = route.response.safeParse(out);
         if (!checked.success) {
-          app.logger.error({ route: name, issues: checked.error.issues.slice(0, 5) }, 'response violates the API contract');
+          app.logger.error(
+            { route: name, issues: checked.error.issues.slice(0, 5) },
+            'response violates the API contract',
+          );
           throw new DitError('INTERNAL', `Response of ${name} violates the API contract`, {
             issues: checked.error.issues.slice(0, 10),
           });
@@ -328,10 +380,18 @@ export async function startApiServer(opts: ApiServerOptions): Promise<FastifyIns
     }
     const root = nodePath.resolve(webDir);
     const file = nodePath.resolve(root, `.${url}`);
-    if (url !== '/' && file.startsWith(root + nodePath.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+    if (
+      url !== '/' &&
+      file.startsWith(root + nodePath.sep) &&
+      fs.existsSync(file) &&
+      fs.statSync(file).isFile()
+    ) {
       void reply
         .type(MIME[nodePath.extname(file).toLowerCase()] ?? 'application/octet-stream')
-        .header('cache-control', url.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache')
+        .header(
+          'cache-control',
+          url.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+        )
         .send(fs.createReadStream(file));
       return;
     }

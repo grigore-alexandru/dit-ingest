@@ -58,8 +58,13 @@ export class ProgressModel {
   #lastAt = 0;
   #rate = 0;
   /** Totals for jobs that are not file-per-item (verify). */
-  extraTotals: { files: number; filesVerified: number; filesFailed: number; bytes: number; bytesDone: number } | null =
-    null;
+  extraTotals: {
+    files: number;
+    filesVerified: number;
+    filesFailed: number;
+    bytes: number;
+    bytesDone: number;
+  } | null = null;
 
   constructor(
     jobId: JobId,
@@ -71,11 +76,18 @@ export class ProgressModel {
     this.#items = items;
     this.#dests = dests;
     this.#sources = sources;
-    for (const it of items) for (const t of it.targets) this.#status.set(key(it.itemId, t.driveId), 'Pending');
+    for (const it of items)
+      for (const t of it.targets) this.#status.set(key(it.itemId, t.driveId), 'Pending');
   }
 
   /** Records a status; returns true when something changed. */
-  set(itemId: string, driveId: string, status: FileStatus, finalTargetPath?: string, error?: string): boolean {
+  set(
+    itemId: string,
+    driveId: string,
+    status: FileStatus,
+    finalTargetPath?: string,
+    error?: string,
+  ): boolean {
     const k = key(itemId, driveId);
     const prev = this.#status.get(k);
     if (prev === undefined) return false;
@@ -152,7 +164,13 @@ export class ProgressModel {
       for (const { f, t } of mine) {
         const dir = nodePath.posix.dirname(t.targetPath);
         const path = dir === '.' ? '' : dir;
-        const fo = folders.get(path) ?? { path: path === '' ? '.' : path, done: 0, total: 0, bytesDone: 0, bytesTotal: 0 };
+        const fo = folders.get(path) ?? {
+          path: path === '' ? '.' : path,
+          done: 0,
+          total: 0,
+          bytesDone: 0,
+          bytesTotal: 0,
+        };
         fo.total += 1;
         fo.bytesTotal += f.sizeBytes;
         if (t.status === 'Verified') {
@@ -176,7 +194,8 @@ export class ProgressModel {
       };
     });
     const perSource = new Map<string, number>();
-    for (const f of files) perSource.set(f.sourceVolumeKey, (perSource.get(f.sourceVolumeKey) ?? 0) + f.sizeBytes);
+    for (const f of files)
+      perSource.set(f.sourceVolumeKey, (perSource.get(f.sourceVolumeKey) ?? 0) + f.sizeBytes);
     const destCount = Math.max(1, this.#dests.length);
     const out: ProgressSnapshot = {
       jobId: this.#jobId,
@@ -197,7 +216,9 @@ export class ProgressModel {
       }),
       destinations,
       full,
-      files: full ? files : files.filter((f) => this.#changed.has(f.fileId) || IN_FLIGHT.has(f.status)),
+      files: full
+        ? files
+        : files.filter((f) => this.#changed.has(f.fileId) || IN_FLIGHT.has(f.status)),
     };
     this.#changed.clear();
     return out;

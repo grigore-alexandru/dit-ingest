@@ -9,7 +9,11 @@ export function renderJson(report: SessionReport): string {
 }
 
 function esc(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 const CSS = `
@@ -54,7 +58,10 @@ ${parts.join('\n')}
 `;
 }
 
-const FONT_DIR = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), '../../assets/fonts');
+const FONT_DIR = nodePath.resolve(
+  nodePath.dirname(fileURLToPath(import.meta.url)),
+  '../../assets/fonts',
+);
 
 interface PdfMakeLike {
   addFonts(f: Record<string, Record<string, string>>): void;
@@ -85,7 +92,10 @@ export async function renderPdf(report: SessionReport): Promise<Buffer> {
   const accent = '#0b57d0';
   const content: unknown[] = [
     { text: 'DIT Ingest session report', style: 'h1' },
-    { text: `Project: ${report.session.projectName} · Session: ${report.session.sessionId}`, color: '#666' },
+    {
+      text: `Project: ${report.session.projectName} · Session: ${report.session.sessionId}`,
+      color: '#666',
+    },
     {
       text: STATUS_LABEL[report.status],
       bold: true,

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { RateWindow } from './eta.js';
 import { buildFolderTree, flattenTree } from './folders.js';
 import { formatBytes, formatDuration, formatRate } from './format.js';
-import { BYTES_PER_PARTICLE, emit, MAX_PARTICLES_PER_SEC, particlesPerSecond, visibleParticles } from './particles.js';
+import {
+  BYTES_PER_PARTICLE,
+  emit,
+  MAX_PARTICLES_PER_SEC,
+  particlesPerSecond,
+  visibleParticles,
+} from './particles.js';
 import { mergeFiles, sortFiles, statusBarModel } from './progress.js';
 
 function snap(over: Partial<ProgressSnapshot> = {}): ProgressSnapshot {
@@ -12,7 +18,13 @@ function snap(over: Partial<ProgressSnapshot> = {}): ProgressSnapshot {
     seq: 1,
     at: '2026-11-09T10:00:00.000Z' as ProgressSnapshot['at'],
     state: 'running',
-    totals: { files: 10, filesVerified: 4, filesFailed: 1, bytes: 1_000_000_000, bytesDone: 250_000_000 },
+    totals: {
+      files: 10,
+      filesVerified: 4,
+      filesFailed: 1,
+      bytes: 1_000_000_000,
+      bytesDone: 250_000_000,
+    },
     bytesPerSec: 120e6,
     sources: [],
     destinations: [],
@@ -22,7 +34,11 @@ function snap(over: Partial<ProgressSnapshot> = {}): ProgressSnapshot {
   };
 }
 
-const file = (fileId: string, status: ProgressSnapshot['files'][number]['status'], name = fileId) => ({
+const file = (
+  fileId: string,
+  status: ProgressSnapshot['files'][number]['status'],
+  name = fileId,
+) => ({
   fileId,
   name,
   sourceVolumeKey: 'disk4s1',
@@ -88,7 +104,14 @@ describe('statusBarModel (status bar math)', () => {
     w.push(0, 0);
     w.push(2_000, 200e6); // 100 MB/s average
     const m = statusBarModel(snap(), w, true);
-    expect(m).toMatchObject({ filesDone: 4, filesTotal: 10, filesFailed: 1, bytesDone: 250e6, bytesTotal: 1e9, bytesPerSec: 120e6 });
+    expect(m).toMatchObject({
+      filesDone: 4,
+      filesTotal: 10,
+      filesFailed: 1,
+      bytesDone: 250e6,
+      bytesTotal: 1e9,
+      bytesPerSec: 120e6,
+    });
     expect(m.fraction).toBeCloseTo(0.25);
     expect(m.avgBytesPerSec).toBeCloseTo(100e6);
     expect(m.etaSec).toBeCloseTo(7.5); // 750 MB at 100 MB/s
@@ -98,7 +121,10 @@ describe('statusBarModel (status bar math)', () => {
     const w = new RateWindow();
     w.push(0, 0);
     w.push(2_000, 200e6);
-    for (const m of [statusBarModel(snap(), w, false), statusBarModel(snap({ state: 'paused' }), w, true)]) {
+    for (const m of [
+      statusBarModel(snap(), w, false),
+      statusBarModel(snap({ state: 'paused' }), w, true),
+    ]) {
       expect(m.bytesPerSec).toBeNull();
       expect(m.avgBytesPerSec).toBeNull();
       expect(m.etaSec).toBeNull();
@@ -108,14 +134,30 @@ describe('statusBarModel (status bar math)', () => {
 
   it('ETA is 0 and fraction 1 when every byte is written; empty jobs have fraction 0', () => {
     const w = new RateWindow();
-    const done = statusBarModel(snap({ state: 'completed', totals: { files: 1, filesVerified: 1, filesFailed: 0, bytes: 10, bytesDone: 10 } }), w, true);
+    const done = statusBarModel(
+      snap({
+        state: 'completed',
+        totals: { files: 1, filesVerified: 1, filesFailed: 0, bytes: 10, bytesDone: 10 },
+      }),
+      w,
+      true,
+    );
     expect(done.etaSec).toBe(0);
     expect(done.fraction).toBe(1);
-    expect(statusBarModel(snap({ totals: { files: 0, filesVerified: 0, filesFailed: 0, bytes: 0, bytesDone: 0 } }), w, true).fraction).toBe(0);
+    expect(
+      statusBarModel(
+        snap({ totals: { files: 0, filesVerified: 0, filesFailed: 0, bytes: 0, bytesDone: 0 } }),
+        w,
+        true,
+      ).fraction,
+    ).toBe(0);
   });
 
   it('mergeFiles replaces on full snapshots and upserts deltas', () => {
-    const a = mergeFiles(new Map(), snap({ full: true, files: [file('1', 'Pending'), file('2', 'Pending')] }));
+    const a = mergeFiles(
+      new Map(),
+      snap({ full: true, files: [file('1', 'Pending'), file('2', 'Pending')] }),
+    );
     const b = mergeFiles(a, snap({ files: [file('2', 'Copying')] }));
     expect([...b.values()].map((f) => f.status)).toEqual(['Pending', 'Copying']);
     const c = mergeFiles(b, snap({ full: true, files: [file('3', 'Verified')] }));
@@ -123,7 +165,13 @@ describe('statusBarModel (status bar math)', () => {
   });
 
   it('sortFiles puts active first, then problems, pending, finished', () => {
-    const order = sortFiles([file('a', 'Verified'), file('b', 'Pending'), file('c', 'Failed'), file('d', 'Copying'), file('e', 'Verifying')]);
+    const order = sortFiles([
+      file('a', 'Verified'),
+      file('b', 'Pending'),
+      file('c', 'Failed'),
+      file('d', 'Copying'),
+      file('e', 'Verifying'),
+    ]);
     expect(order.map((f) => f.fileId)).toEqual(['d', 'e', 'c', 'b', 'a']);
   });
 });
@@ -141,7 +189,13 @@ describe('buildFolderTree (per-folder X of Y counters)', () => {
     expect(root.done).toBe(14);
     expect(root.total).toBe(25);
     const photos = root.children.find((c) => c.name === 'Photos');
-    expect(photos).toMatchObject({ done: 10, total: 20, own: { done: 0, total: 0 }, bytesDone: 100, bytesTotal: 200 });
+    expect(photos).toMatchObject({
+      done: 10,
+      total: 20,
+      own: { done: 0, total: 0 },
+      bytesDone: 100,
+      bytesTotal: 200,
+    });
     expect(photos?.children.map((c) => `${c.name}:${String(c.done)}/${String(c.total)}`)).toEqual([
       'Day 01 - 04.11.2026:10/12',
       'Day 02 - 05.11.2026:0/8',
@@ -149,8 +203,17 @@ describe('buildFolderTree (per-folder X of Y counters)', () => {
   });
 
   it('flattens depth-first in natural order with depths', () => {
-    const rows = flattenTree(buildFolderTree(folders)).map(({ node, depth }) => `${String(depth)}:${node.name}`);
-    expect(rows).toEqual(['0:Photos', '1:Day 01 - 04.11.2026', '1:Day 02 - 05.11.2026', '0:Unsorted', '0:Videos', '1:Day 01 - 04.11.2026']);
+    const rows = flattenTree(buildFolderTree(folders)).map(
+      ({ node, depth }) => `${String(depth)}:${node.name}`,
+    );
+    expect(rows).toEqual([
+      '0:Photos',
+      '1:Day 01 - 04.11.2026',
+      '1:Day 02 - 05.11.2026',
+      '0:Unsorted',
+      '0:Videos',
+      '1:Day 01 - 04.11.2026',
+    ]);
   });
 
   it('sums repeated paths and handles files at an intermediate level', () => {

@@ -22,7 +22,11 @@ export function visibleParticles(bytesPerSec: number | null): number {
  * Deterministic emitter: accumulates fractional particles over `dtSec`, returns how many to spawn
  * now and the carried remainder.
  */
-export function emit(carry: number, bytesPerSec: number | null, dtSec: number): { spawn: number; carry: number } {
+export function emit(
+  carry: number,
+  bytesPerSec: number | null,
+  dtSec: number,
+): { spawn: number; carry: number } {
   const rate = particlesPerSecond(bytesPerSec);
   if (rate === 0 || dtSec <= 0) return { spawn: 0, carry: rate === 0 ? 0 : carry };
   const total = carry + rate * Math.min(dtSec, 0.25); // clamp long frames (tab in background)

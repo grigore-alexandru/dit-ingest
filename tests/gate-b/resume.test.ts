@@ -32,8 +32,13 @@ let env: NodeJS.ProcessEnv = {};
 let xxh128: Hasher;
 
 function ok(...args: string[]): Json {
-  const r = spawnSync(process.execPath, [CLI, ...args], { env, encoding: 'utf8', timeout: 240_000 });
-  if (r.status !== 0) throw new Error(`dit ${args.join(' ')} → exit ${String(r.status)}: ${r.stdout} ${r.stderr}`);
+  const r = spawnSync(process.execPath, [CLI, ...args], {
+    env,
+    encoding: 'utf8',
+    timeout: 240_000,
+  });
+  if (r.status !== 0)
+    throw new Error(`dit ${args.join(' ')} → exit ${String(r.status)}: ${r.stdout} ${r.stderr}`);
   return JSON.parse(r.stdout) as Json;
 }
 
@@ -71,11 +76,16 @@ const media = (root: string): string[] =>
   files(root).filter((f) => !f.split(nodePath.sep).some((s) => s === '_DIT' || s === 'ascmhl'));
 
 async function api(method: 'GET' | 'POST', path: string, body?: unknown): Promise<JobJson> {
-  const info = JSON.parse(fs.readFileSync(nodePath.join(data(), 'server.json'), 'utf8')) as { url: string };
+  const info = JSON.parse(fs.readFileSync(nodePath.join(data(), 'server.json'), 'utf8')) as {
+    url: string;
+  };
   const token = fs.readFileSync(nodePath.join(data(), 'api-token'), 'utf8').trim();
   const res = await fetch(`${info.url}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return (await res.json()) as JobJson;
@@ -93,10 +103,16 @@ beforeAll(async () => {
   fs.mkdirSync(dcim, { recursive: true });
   for (const d of dests()) fs.mkdirSync(d);
   const t = new Date('2026-11-02T18:00:00Z');
-  const soi = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00]);
+  const soi = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01,
+    0x00, 0x01, 0x00, 0x00,
+  ]);
   for (let i = 0; i < N_FILES; i++) {
     const f = nodePath.join(dcim, `DSC0${String(1000 + i)}.JPG`);
-    fs.writeFileSync(f, Buffer.concat([soi, randomBytes(FILE_BYTES - soi.length - 2), Buffer.from([0xff, 0xd9])]));
+    fs.writeFileSync(
+      f,
+      Buffer.concat([soi, randomBytes(FILE_BYTES - soi.length - 2), Buffer.from([0xff, 0xd9])]),
+    );
     fs.utimesSync(f, t, new Date(t.getTime() + i * 60_000));
   }
 }, 60_000);
@@ -109,17 +125,37 @@ afterAll(() => {
 
 describe('G9: SIGKILL mid-copy, restart, resume', () => {
   it('leaves a consistent state and resumes to a fully verified ingest', async () => {
-    const before = new Map(files(src()).map((f) => [f, { hash: xxh128(fs.readFileSync(f)), mtimeMs: fs.statSync(f).mtimeMs }]));
+    const before = new Map(
+      files(src()).map((f) => [
+        f,
+        { hash: xxh128(fs.readFileSync(f)), mtimeMs: fs.statSync(f).mtimeMs },
+      ]),
+    );
     const sourceHashes = new Set([...before.values()].map((v) => v.hash));
 
     ok('scan', '--folder', src());
     ok('dest', 'add', dests()[0] ?? '', '--name', 'Resume SSD');
     ok('dest', 'add', dests()[1] ?? '', '--name', 'Resume HDD');
-    ok('project', 'create', '--name', 'Resume', '--start', '2026-11-01', '--zone', 'Europe/Bucharest');
-    const plan = ok('plan', '--project', 'Resume') as { planId: string; planHash: string; projectFolderName: string };
+    ok(
+      'project',
+      'create',
+      '--name',
+      'Resume',
+      '--start',
+      '2026-11-01',
+      '--zone',
+      'Europe/Bucharest',
+    );
+    const plan = ok('plan', '--project', 'Resume') as {
+      planId: string;
+      planHash: string;
+      projectFolderName: string;
+    };
     ok('approve', plan.planId, '--hash', plan.planHash);
     const started = await api('POST', '/api/jobs', { planId: plan.planId });
-    const pid = (JSON.parse(fs.readFileSync(nodePath.join(data(), 'server.json'), 'utf8')) as { pid: number }).pid;
+    const pid = (
+      JSON.parse(fs.readFileSync(nodePath.join(data(), 'server.json'), 'utf8')) as { pid: number }
+    ).pid;
 
     // kill -9 as soon as some (not all) files are verified
     let seen: JobJson = started;
@@ -163,11 +199,20 @@ describe('G9: SIGKILL mid-copy, restart, resume', () => {
     const drives = ok('registry', 'drives').drives as { name: string; files: number }[];
     expect(drives.find((d) => d.name === 'Resume SSD')?.files).toBe(N_FILES);
     expect(drives.find((d) => d.name === 'Resume HDD')?.files).toBe(N_FILES);
-    const report = ok('report', done.sessionId) as { accounting: { cardTotal: number; copied: number; balanced: boolean }[] };
-    expect(report.accounting).toEqual([expect.objectContaining({ cardTotal: N_FILES, copied: N_FILES, balanced: true })]);
+    const report = ok('report', done.sessionId) as {
+      accounting: { cardTotal: number; copied: number; balanced: boolean }[];
+    };
+    expect(report.accounting).toEqual([
+      expect.objectContaining({ cardTotal: N_FILES, copied: N_FILES, balanced: true }),
+    ]);
 
     // G1: source unchanged
-    const now = new Map(files(src()).map((f) => [f, { hash: xxh128(fs.readFileSync(f)), mtimeMs: fs.statSync(f).mtimeMs }]));
+    const now = new Map(
+      files(src()).map((f) => [
+        f,
+        { hash: xxh128(fs.readFileSync(f)), mtimeMs: fs.statSync(f).mtimeMs },
+      ]),
+    );
     expect([...now.entries()].sort()).toEqual([...before.entries()].sort());
   }, 300_000);
 });

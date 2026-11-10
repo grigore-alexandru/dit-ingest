@@ -41,7 +41,11 @@ export function volumeForFolder(
     // keep the given path
   }
   const container = [...volumes]
-    .filter((v) => v.mountPath !== '' && (isInside(real, v.mountPath, fold) || isInside(absPath, v.mountPath, fold)))
+    .filter(
+      (v) =>
+        v.mountPath !== '' &&
+        (isInside(real, v.mountPath, fold) || isInside(absPath, v.mountPath, fold)),
+    )
     .sort((a, b) => b.mountPath.length - a.mountPath.length)[0];
   let capacityBytes = 0;
   let freeBytes = 0;
@@ -94,15 +98,23 @@ export function volumeForFolder(
 /** Warnings shown next to a destination in the picker. */
 export function destinationWarnings(v: VolumeInfo): string[] {
   const out: string[] = [];
-  if (v.fsType === 'fat32' || v.fsType === 'fat16') out.push(`${v.fsType.toUpperCase()}: files > 4 GiB cannot be stored`);
-  if (v.fsType === 'apfs' || v.fsType === 'hfs+') out.push(`${v.fsType.toUpperCase()}: not readable on Windows`);
+  if (v.fsType === 'fat32' || v.fsType === 'fat16')
+    out.push(`${v.fsType.toUpperCase()}: files > 4 GiB cannot be stored`);
+  if (v.fsType === 'apfs' || v.fsType === 'hfs+')
+    out.push(`${v.fsType.toUpperCase()}: not readable on Windows`);
   if (v.fsType === 'ntfs') out.push('NTFS: read-only on macOS by default');
   if (v.isNetwork) out.push('Network volume: slower, registry kept locally');
   if (v.readOnly) out.push('Read-only volume');
   return out;
 }
 
-const CLOUD_MARKERS = ['/Library/Mobile Documents/', '/Library/CloudStorage/', '/Dropbox/', '/OneDrive', '/Google Drive/'];
+const CLOUD_MARKERS = [
+  '/Library/Mobile Documents/',
+  '/Library/CloudStorage/',
+  '/Dropbox/',
+  '/OneDrive',
+  '/Google Drive/',
+];
 
 /** The cloud-sync folder containing `absPath`, if any (the sync client may move files after verification). */
 export function cloudSyncFolderOf(absPath: string): string | null {

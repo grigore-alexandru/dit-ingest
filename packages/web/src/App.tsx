@@ -43,7 +43,12 @@ function useTheme(): [Theme, () => void] {
       // storage unavailable: theme still applies for this session
     }
   }, [theme]);
-  return [theme, () => { setTheme((t) => (t === 'system' ? 'light' : t === 'light' ? 'dark' : 'system')); }];
+  return [
+    theme,
+    () => {
+      setTheme((t) => (t === 'system' ? 'light' : t === 'light' ? 'dark' : 'system'));
+    },
+  ];
 }
 
 function MockControls() {
@@ -54,9 +59,23 @@ function MockControls() {
     <span className="row">
       <span className="tag">mock</span>
       {connection === 'open' ? (
-        <button className="btn btn-sm" onClick={() => { mock.simulateDisconnect(); }}>Drop engine</button>
+        <button
+          className="btn btn-sm"
+          onClick={() => {
+            mock.simulateDisconnect();
+          }}
+        >
+          Drop engine
+        </button>
       ) : (
-        <button className="btn btn-sm" onClick={() => { mock.simulateReconnect(); }}>Restore engine</button>
+        <button
+          className="btn btn-sm"
+          onClick={() => {
+            mock.simulateReconnect();
+          }}
+        >
+          Restore engine
+        </button>
       )}
     </span>
   );
@@ -68,7 +87,13 @@ function Page({ route }: { route: string[] }) {
     case 'ingest':
       return <IngestView />;
     case 'plan':
-      return id ? <PlanView planId={id} /> : <div className="page empty">Build a plan from <a href="#/ingest">Ingest</a>.</div>;
+      return id ? (
+        <PlanView planId={id} />
+      ) : (
+        <div className="page empty">
+          Build a plan from <a href="#/ingest">Ingest</a>.
+        </div>
+      );
     case 'templates':
       return <TemplatesView />;
     case 'sync':
@@ -107,7 +132,11 @@ export function App() {
           <MockControls />
           <span className="conn" data-state={connection}>
             <span className="conn-dot" />
-            {connection === 'open' ? 'Engine connected' : connection === 'connecting' ? 'Connecting…' : 'Disconnected'}
+            {connection === 'open'
+              ? 'Engine connected'
+              : connection === 'connecting'
+                ? 'Connecting…'
+                : 'Disconnected'}
           </span>
           <button className="btn btn-sm btn-ghost" onClick={cycleTheme} title="Theme">
             {theme === 'system' ? 'Auto' : theme === 'light' ? 'Light' : 'Dark'}

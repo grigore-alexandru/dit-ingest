@@ -1,7 +1,14 @@
 import fs from 'node:fs';
 import nodePath from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { CardId, IsoUtc, ProjectSettings, StoredCard, Template, WriteGuard } from '@dit/shared';
+import type {
+  CardId,
+  IsoUtc,
+  ProjectSettings,
+  StoredCard,
+  Template,
+  WriteGuard,
+} from '@dit/shared';
 import type { CardGenerationRecord, CardRecord, IdentityStore } from '../devices/identity-store.js';
 
 /** A project as the app remembers it (full settings; the catalog keeps the identity row). */
@@ -140,7 +147,10 @@ export function createJsonIdentityStore(
     putGeneration(gen) {
       const c = find(gen.cardId);
       if (c === undefined) throw new Error(`unknown card ${gen.cardId}`);
-      c.generations = [...c.generations.filter((g) => g.generation !== gen.generation), structuredClone(gen)];
+      c.generations = [
+        ...c.generations.filter((g) => g.generation !== gen.generation),
+        structuredClone(gen),
+      ];
       save();
       mirrorCard(gen.cardId);
     },
@@ -148,7 +158,9 @@ export function createJsonIdentityStore(
       const c = find(cardId);
       return c === undefined
         ? []
-        : [...c.generations].sort((a, b) => a.generation - b.generation).map((g) => structuredClone(g));
+        : [...c.generations]
+            .sort((a, b) => a.generation - b.generation)
+            .map((g) => structuredClone(g));
     },
     deleteCard(cardId) {
       data.cards = data.cards.filter((c) => c.meta.cardId !== cardId);

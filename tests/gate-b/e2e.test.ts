@@ -26,7 +26,11 @@ let xxh128: Hasher;
 let usedSamples = false;
 
 function dit(...args: string[]): { code: number; json: Json; stderr: string } {
-  const r = spawnSync(process.execPath, [CLI, ...args], { env, encoding: 'utf8', timeout: 240_000 });
+  const r = spawnSync(process.execPath, [CLI, ...args], {
+    env,
+    encoding: 'utf8',
+    timeout: 240_000,
+  });
   const text = r.stdout.trim() === '' ? r.stderr : r.stdout;
   let json: Json = {};
   try {
@@ -39,7 +43,10 @@ function dit(...args: string[]): { code: number; json: Json; stderr: string } {
 
 function ok(...args: string[]): Json {
   const r = dit(...args);
-  if (r.code !== 0) throw new Error(`dit ${args.join(' ')} → exit ${String(r.code)}: ${JSON.stringify(r.json)} ${r.stderr}`);
+  if (r.code !== 0)
+    throw new Error(
+      `dit ${args.join(' ')} → exit ${String(r.code)}: ${JSON.stringify(r.json)} ${r.stderr}`,
+    );
   return r.json;
 }
 
@@ -66,7 +73,11 @@ function snapshot(root: string): Map<string, { hash: string; size: number; mtime
       if (e.isDirectory()) walk(abs);
       else {
         const st = fs.statSync(abs);
-        out.set(nodePath.relative(root, abs), { hash: xxh128(fs.readFileSync(abs)), size: st.size, mtimeMs: st.mtimeMs });
+        out.set(nodePath.relative(root, abs), {
+          hash: xxh128(fs.readFileSync(abs)),
+          size: st.size,
+          mtimeMs: st.mtimeMs,
+        });
       }
     }
   };
@@ -76,7 +87,10 @@ function snapshot(root: string): Map<string, { hash: string; size: number; mtime
 
 /** Tiny baseline JPEG-looking files (fallback when the real samples are absent). */
 function syntheticJpeg(i: number): Buffer {
-  const soi = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00]);
+  const soi = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01,
+    0x00, 0x01, 0x00, 0x00,
+  ]);
   return Buffer.concat([soi, randomBytes(64 * 1024 + i), Buffer.from([0xff, 0xd9])]);
 }
 
@@ -98,12 +112,21 @@ beforeAll(async () => {
   fs.mkdirSync(ssd());
   fs.mkdirSync(hdd());
   const samples = fs.existsSync(SAMPLES)
-    ? fs.readdirSync(SAMPLES).filter((n) => n.toUpperCase().endsWith('.ARW')).sort().slice(0, N_FILES)
+    ? fs
+        .readdirSync(SAMPLES)
+        .filter((n) => n.toUpperCase().endsWith('.ARW'))
+        .sort()
+        .slice(0, N_FILES)
     : [];
   usedSamples = samples.length > 0;
   if (usedSamples) {
     // READ-ONLY input (G12): copy-on-write clone when the filesystem supports it.
-    for (const n of samples) fs.copyFileSync(nodePath.join(SAMPLES, n), nodePath.join(dcim, n), fs.constants.COPYFILE_FICLONE);
+    for (const n of samples)
+      fs.copyFileSync(
+        nodePath.join(SAMPLES, n),
+        nodePath.join(dcim, n),
+        fs.constants.COPYFILE_FICLONE,
+      );
   } else {
     const t = new Date('2026-11-02T18:00:00Z');
     for (let i = 0; i < N_FILES; i++) {
@@ -135,16 +158,29 @@ describe('gate B: folder source → two destinations, end to end', () => {
 
     // scan (auto-starts the engine)
     const scan = ok('scan', '--folder', src());
-    const source = (scan.sources as Json[])[0] as { scan: { fileCount: number; firstCaptureLocal: string | null } };
+    const source = (scan.sources as Json[])[0] as {
+      scan: { fileCount: number; firstCaptureLocal: string | null };
+    };
     expect(source.scan.fileCount).toBe(N_FILES);
 
     ok('dest', 'add', ssd(), '--name', 'E2E SSD');
     ok('dest', 'add', hdd(), '--name', 'E2E HDD');
 
-    const first = new Date(`${(source.scan.firstCaptureLocal ?? '2026-11-02T00:00:00').slice(0, 10)}T12:00:00Z`);
+    const first = new Date(
+      `${(source.scan.firstCaptureLocal ?? '2026-11-02T00:00:00').slice(0, 10)}T12:00:00Z`,
+    );
     first.setUTCDate(first.getUTCDate() - 2);
     const start = first.toISOString().slice(0, 10);
-    ok('project', 'create', '--name', 'San Francisco', '--start', start, '--zone', 'America/Los_Angeles');
+    ok(
+      'project',
+      'create',
+      '--name',
+      'San Francisco',
+      '--start',
+      start,
+      '--zone',
+      'America/Los_Angeles',
+    );
 
     const plan = ok('plan', '--project', 'San Francisco') as {
       planId: string;
@@ -175,7 +211,9 @@ describe('gate B: folder source → two destinations, end to end', () => {
       expect(days.length).toBeGreaterThan(0);
       for (const d of days) expect(d).toMatch(/^Day \d{2} - \d{2}\.\d{2}\.\d{4}$/);
       const copies = days.flatMap((d) =>
-        fs.readdirSync(nodePath.join(project, 'Photos', d)).map((n) => nodePath.join(project, 'Photos', d, n)),
+        fs
+          .readdirSync(nodePath.join(project, 'Photos', d))
+          .map((n) => nodePath.join(project, 'Photos', d, n)),
       );
       expect(copies).toHaveLength(N_FILES);
       for (const c of copies) {
@@ -187,7 +225,9 @@ describe('gate B: folder source → two destinations, end to end', () => {
       expect(mhl).toContain('ascmhl_chain.xml');
       expect(mhl.some((n) => /^0001_.*\.mhl$/.test(n))).toBe(true);
       expect(fs.existsSync(nodePath.join(project, '_DIT', 'project.json'))).toBe(true);
-      expect(fs.readdirSync(nodePath.join(project, '_DIT', 'Reports')).some((n) => n.endsWith('.json'))).toBe(true);
+      expect(
+        fs.readdirSync(nodePath.join(project, '_DIT', 'Reports')).some((n) => n.endsWith('.json')),
+      ).toBe(true);
     }
 
     // registry: every file Verified on both drives (G5)
@@ -204,7 +244,9 @@ describe('gate B: folder source → two destinations, end to end', () => {
       integrity: { levels: { name: string; result: string }[]; mhlManifests: string[] };
     };
     expect(report.outcome).toBe('ok');
-    expect(report.accounting).toEqual([expect.objectContaining({ cardTotal: N_FILES, copied: N_FILES, balanced: true })]);
+    expect(report.accounting).toEqual([
+      expect.objectContaining({ cardTotal: N_FILES, copied: N_FILES, balanced: true }),
+    ]);
     expect(report.integrity.levels.length).toBeGreaterThanOrEqual(2);
     expect(report.integrity.levels.every((l) => l.result === 'pass')).toBe(true);
     expect(report.integrity.mhlManifests.length).toBeGreaterThan(0);

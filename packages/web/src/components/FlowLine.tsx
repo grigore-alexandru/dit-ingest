@@ -27,7 +27,15 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  * (see lib/particles) and travel at constant speed; null/0 throughput draws no particles.
  * Particles are drawn imperatively (no React re-render per frame).
  */
-export function FlowLine({ from, to, bytesPerSec }: { from: Pt; to: Pt; bytesPerSec: number | null }) {
+export function FlowLine({
+  from,
+  to,
+  bytesPerSec,
+}: {
+  from: Pt;
+  to: Pt;
+  bytesPerSec: number | null;
+}) {
   const layer = useRef<SVGGElement>(null);
   const rateRef = useRef(bytesPerSec);
   useEffect(() => {
@@ -42,7 +50,11 @@ export function FlowLine({ from, to, bytesPerSec }: { from: Pt; to: Pt; bytesPer
     const b = { x: bx, y: by };
     const g = layer.current;
     if (!g || typeof requestAnimationFrame === 'undefined') return;
-    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
     const particles: { t: number; el: SVGCircleElement }[] = [];
     let carry = 0;
     let last = performance.now();
@@ -64,7 +76,10 @@ export function FlowLine({ from, to, bytesPerSec }: { from: Pt; to: Pt; bytesPer
           el.setAttribute('class', 'particle');
           g.appendChild(el);
           // Spread spawns within the frame so bursts don't stack on one point.
-          particles.push({ t: (i / Math.max(1, out.spawn)) * (Math.min(dt, 0.25) / PARTICLE_TRAVEL_SEC), el });
+          particles.push({
+            t: (i / Math.max(1, out.spawn)) * (Math.min(dt, 0.25) / PARTICLE_TRAVEL_SEC),
+            el,
+          });
         }
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];

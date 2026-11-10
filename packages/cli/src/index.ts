@@ -39,7 +39,11 @@ function readVersion(): string {
   return (JSON.parse(raw) as { version: string }).version;
 }
 
-export async function main(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+export async function main(
+  argv: string[],
+  out: (s: string) => void,
+  err: (s: string) => void,
+): Promise<number> {
   let parsed;
   try {
     parsed = parseArgs({
@@ -96,9 +100,15 @@ export async function main(argv: string[], out: (s: string) => void, err: (s: st
     return state === 'failed' ? 1 : 0;
   } catch (e) {
     const ce =
-      e instanceof CliError ? e : new CliError('INTERNAL', e instanceof Error ? e.message : String(e), {}, 1);
+      e instanceof CliError
+        ? e
+        : new CliError('INTERNAL', e instanceof Error ? e.message : String(e), {}, 1);
     const payload = { error: { code: ce.code, message: ce.message, details: ce.details } };
-    err(isPretty ? `Error ${ce.code}: ${ce.message}\n${Object.keys(ce.details).length > 0 ? `${JSON.stringify(ce.details, null, 2)}\n` : ''}` : `${JSON.stringify(payload, null, 2)}\n`);
+    err(
+      isPretty
+        ? `Error ${ce.code}: ${ce.message}\n${Object.keys(ce.details).length > 0 ? `${JSON.stringify(ce.details, null, 2)}\n` : ''}`
+        : `${JSON.stringify(payload, null, 2)}\n`,
+    );
     return ce.exitCode;
   }
 }

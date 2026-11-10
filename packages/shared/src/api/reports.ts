@@ -79,16 +79,28 @@ export const SessionReportSchema = ReportSummarySchema.extend({
       balanced: z.boolean(),
     }),
   ),
-  timeCorrections: z.array(z.object({ camera: z.string(), offsetMinutes: z.number().int(), source: z.string() })),
+  timeCorrections: z.array(
+    z.object({ camera: z.string(), offsetMinutes: z.number().int(), source: z.string() }),
+  ),
   integrity: z.object({
     algorithm: z.literal('xxh128'),
     alsoMd5: z.boolean(),
     mhlManifests: z.array(z.string()),
-    levels: z.array(z.object({ name: z.string(), result: z.enum(['pass', 'fail', 'skipped']), detail: z.string() })),
+    levels: z.array(
+      z.object({
+        name: z.string(),
+        result: z.enum(['pass', 'fail', 'skipped']),
+        detail: z.string(),
+      }),
+    ),
   }),
   narrative: z.string(),
   /** Relative URLs of the rendered files (served with the same bearer auth). */
-  files: z.object({ html: z.string().nullable(), pdf: z.string().nullable(), json: z.string().nullable() }),
+  files: z.object({
+    html: z.string().nullable(),
+    pdf: z.string().nullable(),
+    json: z.string().nullable(),
+  }),
 });
 export type ApiSessionReport = z.infer<typeof SessionReportSchema>;
 
@@ -154,4 +166,7 @@ export const AttachNarrativeRequestSchema = z.object({ text: z.string().min(1).m
 export type AttachNarrativeRequest = z.input<typeof AttachNarrativeRequestSchema>;
 
 export const REPORT_FILE_KINDS = ['html', 'pdf', 'json'] as const;
-export const ReportFileParamsSchema = z.object({ id: SessionIdSchema, kind: z.enum(REPORT_FILE_KINDS) });
+export const ReportFileParamsSchema = z.object({
+  id: SessionIdSchema,
+  kind: z.enum(REPORT_FILE_KINDS),
+});

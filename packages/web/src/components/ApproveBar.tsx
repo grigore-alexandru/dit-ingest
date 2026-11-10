@@ -39,15 +39,22 @@ export function ApproveBar({
         ) : plan.state === 'draft' ? (
           <div>
             <strong>Ready to approve.</strong>{' '}
-            <span className="muted">Approval freezes this exact plan. Estimated duration {formatDuration(plan.estimatedSeconds)}.</span>
+            <span className="muted">
+              Approval freezes this exact plan. Estimated duration{' '}
+              {formatDuration(plan.estimatedSeconds)}.
+            </span>
           </div>
         ) : plan.state === 'expired' ? (
           <div>
-            <strong className="accent">ApiPlan expired</strong> <span className="muted">{plan.expiredReason}</span>
+            <strong className="accent">ApiPlan expired</strong>{' '}
+            <span className="muted">{plan.expiredReason}</span>
           </div>
         ) : (
           <div>
-            <strong>ApiPlan {plan.state}.</strong> <span className="muted">The engine re-checks card, destinations and space at start.</span>
+            <strong>ApiPlan {plan.state}.</strong>{' '}
+            <span className="muted">
+              The engine re-checks card, destinations and space at start.
+            </span>
           </div>
         )}
       </div>
@@ -59,7 +66,12 @@ export function ApproveBar({
           Start copy
         </button>
       ) : (
-        <button className="btn btn-primary" disabled={!canApprove} onClick={onApprove} title={`Approve plan ${plan.planHash}`}>
+        <button
+          className="btn btn-primary"
+          disabled={!canApprove}
+          onClick={onApprove}
+          title={`Approve plan ${plan.planHash}`}
+        >
           Approve plan · {plan.planHash.slice(0, 8)}
         </button>
       )}

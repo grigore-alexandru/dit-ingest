@@ -26,7 +26,18 @@ function progress(seq: number, at: string, bytesDone: number, full = false): Ser
     sources: [],
     destinations: [],
     full,
-    files: [{ fileId: 'f1', name: 'a', sourceVolumeKey: 'k', sizeBytes: 1, status: full ? 'Pending' : 'Copying', destinations: [], retries: 0, error: null }],
+    files: [
+      {
+        fileId: 'f1',
+        name: 'a',
+        sourceVolumeKey: 'k',
+        sizeBytes: 1,
+        status: full ? 'Pending' : 'Copying',
+        destinations: [],
+        retries: 0,
+        error: null,
+      },
+    ],
   };
   return { type: 'job.progress', seq, at: at as ProgressSnapshot['at'], snapshot };
 }
@@ -62,8 +73,25 @@ describe('EngineStore', () => {
   it('keeps notifications newest first and updates the single-copy summary', () => {
     const store = new EngineStore(api, new FakeStream());
     const at = '2026-11-09T10:00:00.000Z' as ProgressSnapshot['at'];
-    store.apply({ type: 'notification', seq: 1, at, notification: { id: 'a', level: 'info', kind: 'other', title: 'A', body: '', jobId: null } });
-    store.apply({ type: 'notification', seq: 2, at, notification: { id: 'b', level: 'error', kind: 'job-failed', title: 'B', body: '', jobId: null } });
+    store.apply({
+      type: 'notification',
+      seq: 1,
+      at,
+      notification: { id: 'a', level: 'info', kind: 'other', title: 'A', body: '', jobId: null },
+    });
+    store.apply({
+      type: 'notification',
+      seq: 2,
+      at,
+      notification: {
+        id: 'b',
+        level: 'error',
+        kind: 'job-failed',
+        title: 'B',
+        body: '',
+        jobId: null,
+      },
+    });
     store.apply({ type: 'single-copy', seq: 3, at, summary: { files: 5, bytes: 10, cards: [] } });
     expect(store.getState().notifications.map((n) => n.id)).toEqual(['b', 'a']);
     expect(store.getState().singleCopy?.files).toBe(5);

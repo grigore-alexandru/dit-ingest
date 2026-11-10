@@ -1,4 +1,10 @@
-import { createRealIo, HashPool, recover, type CommitSink, type RecoveryReport } from '../engine/index.js';
+import {
+  createRealIo,
+  HashPool,
+  recover,
+  type CommitSink,
+  type RecoveryReport,
+} from '../engine/index.js';
 import { isDitError } from '../errors/index.js';
 import type { App, JobRecord, PlanEntry } from './app.js';
 import { launchIngest, newIngestRecord, resumableAt, TERMINAL } from './ingest.js';
@@ -15,7 +21,9 @@ export async function recoverAt(app: App, roots: string[]): Promise<RecoveryRepo
   const sinkFor = (sessionId: string): CommitSink => {
     const known = sinks.get(sessionId);
     if (known !== undefined) return known;
-    const entry = [...app.plans.values()].find((e) => e.plan.approval !== null && e.plan.sessionId === sessionId);
+    const entry = [...app.plans.values()].find(
+      (e) => e.plan.approval !== null && e.plan.sessionId === sessionId,
+    );
     const sink: CommitSink =
       entry === undefined
         ? {
@@ -70,16 +78,26 @@ export async function restoreAtStartup(app: App): Promise<void> {
     const entry = app.plans.get(job.planId ?? '');
     return entry === undefined || entry.plan.approval === null ? [] : [{ job, entry }];
   });
-  const used = new Set(unfinished.flatMap((u) => u.entry.plan.destinations.map((d) => d.destinationId)));
+  const used = new Set(
+    unfinished.flatMap((u) => u.entry.plan.destinations.map((d) => d.destinationId)),
+  );
   const dests = (await app.destRuntimes()).filter((d) => used.has(d.driveId));
   for (const d of dests) await app.openRegistry(d).catch(() => undefined);
   try {
-    if (dests.length > 0) await recoverAt(app, dests.map((d) => d.root));
+    if (dests.length > 0)
+      await recoverAt(
+        app,
+        dests.map((d) => d.root),
+      );
   } catch (e) {
     app.logger.error({ err: (e as Error).message }, 'startup recovery failed');
   }
   for (const { job, entry } of unfinished) {
-    const record = newIngestRecord(app, entry, { ...job, state: 'interrupted', error: 'Interrupted (engine stopped)' });
+    const record = newIngestRecord(app, entry, {
+      ...job,
+      state: 'interrupted',
+      error: 'Interrupted (engine stopped)',
+    });
     record.control = restoredControl(app, entry, record);
     app.jobs.set(job.jobId, record);
     app.saveJob(record);
@@ -88,7 +106,11 @@ export async function restoreAtStartup(app: App): Promise<void> {
 
 const resuming = new WeakSet<JobRecord>();
 
-function restoredControl(app: App, entry: PlanEntry, record: JobRecord): NonNullable<JobRecord['control']> {
+function restoredControl(
+  app: App,
+  entry: PlanEntry,
+  record: JobRecord,
+): NonNullable<JobRecord['control']> {
   return {
     pause: () => Promise.resolve(),
     resume: async () => {
@@ -97,7 +119,10 @@ function restoredControl(app: App, entry: PlanEntry, record: JobRecord): NonNull
       try {
         const { roots, dests } = await resumableAt(app, entry);
         for (const d of dests) await app.openRegistry(d);
-        await recoverAt(app, dests.map((d) => d.root));
+        await recoverAt(
+          app,
+          dests.map((d) => d.root),
+        );
         record.job.error = null;
         launchIngest(app, entry, record, dests, roots);
       } finally {
@@ -123,7 +148,10 @@ export async function autoResume(app: App): Promise<void> {
     } catch (e) {
       // G10: the card or a destination changed; the job cannot continue on this plan (re-plan instead).
       if (isDitError(e) && e.code === 'PLAN_EXPIRED') app.setJobState(r, 'failed', e.message);
-      app.logger.debug({ jobId: r.job.jobId, err: (e as Error).message }, 'interrupted job not resumable yet');
+      app.logger.debug(
+        { jobId: r.job.jobId, err: (e as Error).message },
+        'interrupted job not resumable yet',
+      );
     }
   }
 }

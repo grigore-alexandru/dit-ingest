@@ -18,15 +18,22 @@ export class CliError extends Error {
 }
 
 /** Same rules as the server's `resolveAppPaths` (DIT_DATA_DIR override, else the per-user app data folder). */
-export function dataDir(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string {
+export function dataDir(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string {
   const override = env.DIT_DATA_DIR;
   if (override !== undefined && override !== '') return override;
   const home = os.homedir();
   if (platform === 'win32') {
-    const base = env.APPDATA !== undefined && env.APPDATA !== '' ? env.APPDATA : nodePath.join(home, 'AppData', 'Roaming');
+    const base =
+      env.APPDATA !== undefined && env.APPDATA !== ''
+        ? env.APPDATA
+        : nodePath.join(home, 'AppData', 'Roaming');
     return nodePath.join(base, 'DIT Ingest');
   }
-  if (platform === 'darwin') return nodePath.join(home, 'Library', 'Application Support', 'DIT Ingest');
+  if (platform === 'darwin')
+    return nodePath.join(home, 'Library', 'Application Support', 'DIT Ingest');
   return nodePath.join(home, '.local', 'share', 'DIT Ingest');
 }
 
@@ -102,7 +109,12 @@ export class ApiClient {
     }
     const main = serverMainPath(this.env);
     if (!fs.existsSync(main))
-      throw new CliError('DEPENDENCY_MISSING', `Engine not built (${main}); run pnpm build`, { main }, 3);
+      throw new CliError(
+        'DEPENDENCY_MISSING',
+        `Engine not built (${main}); run pnpm build`,
+        { main },
+        3,
+      );
     fs.mkdirSync(nodePath.join(this.dir, 'logs'), { recursive: true });
     const out = fs.openSync(nodePath.join(this.dir, 'logs', 'server-stdio.log'), 'a');
     const child = spawn(process.execPath, [main], {
@@ -141,7 +153,12 @@ export class ApiClient {
     return !(await this.ping());
   }
 
-  async request<T = unknown>(method: string, path: string, body?: unknown, autoStart = true): Promise<T> {
+  async request<T = unknown>(
+    method: string,
+    path: string,
+    body?: unknown,
+    autoStart = true,
+  ): Promise<T> {
     if (autoStart && !(await this.ping())) await this.startServer();
     const init: RequestInit = { method, headers: { Authorization: `Bearer ${this.token()}` } };
     if (body !== undefined && method !== 'GET' && method !== 'DELETE') {
@@ -152,7 +169,12 @@ export class ApiClient {
     try {
       res = await fetch(`${this.baseUrl()}${path}`, init);
     } catch (e) {
-      throw new CliError('SERVER_UNREACHABLE', `Cannot reach the engine: ${(e as Error).message}`, {}, 3);
+      throw new CliError(
+        'SERVER_UNREACHABLE',
+        `Cannot reach the engine: ${(e as Error).message}`,
+        {},
+        3,
+      );
     }
     const text = await res.text();
     let json: unknown = null;

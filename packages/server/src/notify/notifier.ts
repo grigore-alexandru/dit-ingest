@@ -31,7 +31,10 @@ const defaultExec: ExecFn = (file, args) =>
   });
 
 function appleScriptString(s: string): string {
-  return `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ')}"`;
+  return `"${s
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/[\r\n]+/g, ' ')}"`;
 }
 
 function xmlEscape(s: string): string {
@@ -40,7 +43,11 @@ function xmlEscape(s: string): string {
 
 /** Escapes text for a PowerShell double-quoted string literal. */
 function psDoubleQuoted(s: string): string {
-  return `"${s.replace(/`/g, '``').replace(/"/g, '`"').replace(/\$/g, '`$').replace(/[\r\n]+/g, ' ')}"`;
+  return `"${s
+    .replace(/`/g, '``')
+    .replace(/"/g, '`"')
+    .replace(/\$/g, '`$')
+    .replace(/[\r\n]+/g, ' ')}"`;
 }
 
 /** Toast via WinRT under the PowerShell AppId, plus a system sound. No npm dependency. */
@@ -59,7 +66,8 @@ export function windowsToastScript(n: NotificationInput): string {
   ].join('\n');
 }
 
-const POWERSHELL_APP_ID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';
+const POWERSHELL_APP_ID =
+  '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';
 
 export function encodePowerShell(script: string): string {
   return Buffer.from(script, 'utf16le').toString('base64');
@@ -84,12 +92,21 @@ export function createNotifier(deps: NotifierDeps): Notifier {
             exec('afplay', [`/System/Library/Sounds/${soundFor(n.kind)}.aiff`]),
           ]);
           for (const r of results) {
-            if (r.status === 'rejected') deps.logger.warn({ kind: n.kind, err: String(r.reason) }, 'notification step failed');
+            if (r.status === 'rejected')
+              deps.logger.warn({ kind: n.kind, err: String(r.reason) }, 'notification step failed');
           }
         } else if (platform === 'win32') {
-          await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encodePowerShell(windowsToastScript(n))]);
+          await exec('powershell.exe', [
+            '-NoProfile',
+            '-NonInteractive',
+            '-EncodedCommand',
+            encodePowerShell(windowsToastScript(n)),
+          ]);
         } else {
-          deps.logger.info({ kind: n.kind, platform }, 'notifications not supported on this platform');
+          deps.logger.info(
+            { kind: n.kind, platform },
+            'notifications not supported on this platform',
+          );
         }
       } catch (err) {
         deps.logger.warn({ kind: n.kind, err: String(err) }, 'notification failed');

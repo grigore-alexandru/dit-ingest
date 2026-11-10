@@ -1,8 +1,22 @@
 import type { JobState } from '@dit/shared';
-import { formatBytes, formatCount, formatDuration, formatPercent, formatRate } from '../lib/format.js';
+import {
+  formatBytes,
+  formatCount,
+  formatDuration,
+  formatPercent,
+  formatRate,
+} from '../lib/format.js';
 import type { StatusBarModel } from '../lib/progress.js';
 
-function Stat({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
+function Stat({
+  label,
+  children,
+  testId,
+}: {
+  label: string;
+  children: React.ReactNode;
+  testId?: string;
+}) {
   return (
     <div className="stat">
       <span className="stat-label">{label}</span>
@@ -28,7 +42,9 @@ export function StatusBar({
     <div className="statusbar" role="status" aria-label="Job status">
       <Stat label="Files" testId="sb-files">
         {formatCount(model.filesDone)} <small>/ {formatCount(model.filesTotal)}</small>
-        {model.filesFailed > 0 && <small className="accent"> · {formatCount(model.filesFailed)} failed</small>}
+        {model.filesFailed > 0 && (
+          <small className="accent"> · {formatCount(model.filesFailed)} failed</small>
+        )}
       </Stat>
       <Stat label="Written" testId="sb-bytes">
         {formatBytes(model.bytesDone)} <small>/ {formatBytes(model.bytesTotal)}</small>
@@ -53,17 +69,35 @@ export function StatusBar({
           {state}
         </span>
         {onAction && state === 'running' && (
-          <button className="btn btn-sm" disabled={disabled} onClick={() => { onAction('pause'); }}>
+          <button
+            className="btn btn-sm"
+            disabled={disabled}
+            onClick={() => {
+              onAction('pause');
+            }}
+          >
             Pause
           </button>
         )}
         {onAction && (state === 'paused' || state === 'interrupted') && (
-          <button className="btn btn-sm" disabled={disabled} onClick={() => { onAction('resume'); }}>
+          <button
+            className="btn btn-sm"
+            disabled={disabled}
+            onClick={() => {
+              onAction('resume');
+            }}
+          >
             Resume
           </button>
         )}
         {onAction && (state === 'running' || state === 'paused') && (
-          <button className="btn btn-sm btn-ghost" disabled={disabled} onClick={() => { onAction('cancel'); }}>
+          <button
+            className="btn btn-sm btn-ghost"
+            disabled={disabled}
+            onClick={() => {
+              onAction('cancel');
+            }}
+          >
             Cancel
           </button>
         )}

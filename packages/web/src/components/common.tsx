@@ -31,7 +31,15 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): Async
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- caller supplies deps
   }, [...deps, nonce]);
-  return { data, error, loading: data === null && error === null, reload: () => { setNonce((n) => n + 1); }, setData };
+  return {
+    data,
+    error,
+    loading: data === null && error === null,
+    reload: () => {
+      setNonce((n) => n + 1);
+    },
+    setData,
+  };
 }
 
 export function errorText(e: unknown): string {
@@ -43,7 +51,11 @@ export function errorText(e: unknown): string {
 export function ErrorNote({ error }: { error: string | null }) {
   if (!error) return null;
   return (
-    <div className="panel" role="alert" style={{ borderColor: 'var(--accent)', padding: '8px 12px', marginBottom: 12 }}>
+    <div
+      className="panel"
+      role="alert"
+      style={{ borderColor: 'var(--accent)', padding: '8px 12px', marginBottom: 12 }}
+    >
       <span className="accent">■</span> {error}
     </div>
   );
@@ -75,7 +87,11 @@ export function Thumb({ id, large, alt }: { id: string | null; large?: boolean; 
     };
   }, [api, id]);
   const cls = large ? 'thumb thumb-lg' : 'thumb';
-  return url ? <img className={cls} src={url} alt={alt ?? ''} /> : <div className={cls} aria-hidden />;
+  return url ? (
+    <img className={cls} src={url} alt={alt ?? ''} />
+  ) : (
+    <div className={cls} aria-hidden />
+  );
 }
 
 export function Bar({ fraction, accent }: { fraction: number; accent?: boolean }) {

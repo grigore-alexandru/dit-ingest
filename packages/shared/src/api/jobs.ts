@@ -55,7 +55,12 @@ export const FileProgressSchema = z.object({
   /** Overall status (worst / least advanced over destinations). */
   status: FileStatusSchema,
   destinations: z.array(
-    z.object({ driveId: DriveIdSchema, status: FileStatusSchema, bytesDone: BytesSchema, targetPath: RelPathSchema }),
+    z.object({
+      driveId: DriveIdSchema,
+      status: FileStatusSchema,
+      bytesDone: BytesSchema,
+      targetPath: RelPathSchema,
+    }),
   ),
   retries: CountSchema,
   error: z.string().nullable(),

@@ -27,16 +27,28 @@ export class AppPersistence {
   savePlan(entry: PlanEntry): void {
     const id = entry.plan.planId;
     if (!SAFE_ID.test(id)) return;
-    writeJsonAtomic(nodePath.join(this.#plansDir, `${id}.json`), { schema: 1, ...entry }, this.#guard);
+    writeJsonAtomic(
+      nodePath.join(this.#plansDir, `${id}.json`),
+      { schema: 1, ...entry },
+      this.#guard,
+    );
   }
 
   saveJob(job: PersistedJob): void {
     if (!SAFE_ID.test(job.jobId)) return;
-    writeJsonAtomic(nodePath.join(this.#jobsDir, `${job.jobId}.json`), { schema: 1, job }, this.#guard);
+    writeJsonAtomic(
+      nodePath.join(this.#jobsDir, `${job.jobId}.json`),
+      { schema: 1, job },
+      this.#guard,
+    );
   }
 
   loadPlans(): PlanEntry[] {
-    return readAll<PlanEntry & { schema: 1 }>(this.#plansDir).map(({ plan, meta, roots }) => ({ plan, meta, roots }));
+    return readAll<PlanEntry & { schema: 1 }>(this.#plansDir).map(({ plan, meta, roots }) => ({
+      plan,
+      meta,
+      roots,
+    }));
   }
 
   loadJobs(): PersistedJob[] {

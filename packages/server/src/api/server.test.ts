@@ -42,8 +42,15 @@ beforeAll(async () => {
   const paths = resolveAppPaths({ env: { DIT_DATA_DIR: nodePath.join(tmp, 'data') } });
   const webDir = nodePath.join(tmp, 'web');
   fs.mkdirSync(webDir);
-  fs.writeFileSync(nodePath.join(webDir, 'index.html'), '<html><head><title>x</title></head><body></body></html>');
-  app = await App.create({ paths, provider: noVolumes, logger: createLogger({ paths, destination: 'memory' }) });
+  fs.writeFileSync(
+    nodePath.join(webDir, 'index.html'),
+    '<html><head><title>x</title></head><body></body></html>',
+  );
+  app = await App.create({
+    paths,
+    provider: noVolumes,
+    logger: createLogger({ paths, destination: 'memory' }),
+  });
   port = await freePort();
   base = `http://127.0.0.1:${String(port)}`;
   server = await startApiServer({ app, port, token: TOKEN, webDir });
@@ -68,7 +75,9 @@ describe('API server', () => {
   });
 
   it('rejects foreign origins (DNS rebinding / CSRF)', async () => {
-    const r = await fetch(`${base}/api/status`, { headers: { ...auth, Origin: 'http://evil.example' } });
+    const r = await fetch(`${base}/api/status`, {
+      headers: { ...auth, Origin: 'http://evil.example' },
+    });
     expect(r.status).toBe(403);
   });
 
@@ -98,7 +107,9 @@ describe('API server', () => {
       body: JSON.stringify({ path: nodePath.join(src, 'DCIM') }),
     });
     expect(r.status).toBe(409);
-    expect(((await r.json()) as { error: { code: string } }).error.code).toBe('SOURCE_WRITE_FORBIDDEN');
+    expect(((await r.json()) as { error: { code: string } }).error.code).toBe(
+      'SOURCE_WRITE_FORBIDDEN',
+    );
     expect(fs.readdirSync(nodePath.join(src, 'DCIM'))).toEqual([]);
   });
 

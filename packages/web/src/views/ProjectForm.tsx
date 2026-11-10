@@ -50,7 +50,10 @@ export function ProjectForm({
     onChange({ ...draft, [k]: v });
   };
   const setClock = (i: number, patch: Partial<CameraClock>) => {
-    set('cameraClocks', draft.cameraClocks.map((c, j) => (j === i ? { ...c, ...patch, source: 'user' } : c)));
+    set(
+      'cameraClocks',
+      draft.cameraClocks.map((c, j) => (j === i ? { ...c, ...patch, source: 'user' } : c)),
+    );
   };
   const nameLabel = draft.template === 'trip' ? 'Location' : 'Name';
   return (
@@ -63,7 +66,11 @@ export function ProjectForm({
             value={draft.templateId}
             onChange={(e) => {
               const t = templates.find((x) => x.id === e.target.value);
-              onChange({ ...draft, templateId: e.target.value, template: t?.kind ?? draft.template });
+              onChange({
+                ...draft,
+                templateId: e.target.value,
+                template: t?.kind ?? draft.template,
+              });
             }}
           >
             {templates.map((t) => (
@@ -75,11 +82,25 @@ export function ProjectForm({
         </label>
         <label className="field">
           <span>{nameLabel}</span>
-          <input className="input" value={draft.name} onChange={(e) => { set('name', e.target.value); }} placeholder={draft.template === 'trip' ? 'San Francisco' : 'Name'} />
+          <input
+            className="input"
+            value={draft.name}
+            onChange={(e) => {
+              set('name', e.target.value);
+            }}
+            placeholder={draft.template === 'trip' ? 'San Francisco' : 'Name'}
+          />
         </label>
         <label className="field">
           <span>Time zone (IANA, where you shot)</span>
-          <input className="input mono" list="iana-zones" value={draft.zone} onChange={(e) => { set('zone', e.target.value); }} />
+          <input
+            className="input mono"
+            list="iana-zones"
+            value={draft.zone}
+            onChange={(e) => {
+              set('zone', e.target.value);
+            }}
+          />
           <datalist id="iana-zones">
             {zoneList.map((z) => (
               <option key={z} value={z} />
@@ -88,32 +109,70 @@ export function ProjectForm({
         </label>
         <label className="field">
           <span>Month label (optional override)</span>
-          <input className="input" value={draft.monthLabel} placeholder="e.g. October–November 2026" onChange={(e) => { set('monthLabel', e.target.value); }} />
+          <input
+            className="input"
+            value={draft.monthLabel}
+            placeholder="e.g. October–November 2026"
+            onChange={(e) => {
+              set('monthLabel', e.target.value);
+            }}
+          />
         </label>
         <label className="field">
           <span>Start date (Day 01)</span>
-          <input className="input mono" type="date" value={draft.startDate} onChange={(e) => { set('startDate', e.target.value); }} />
+          <input
+            className="input mono"
+            type="date"
+            value={draft.startDate}
+            onChange={(e) => {
+              set('startDate', e.target.value);
+            }}
+          />
         </label>
         <label className="field">
           <span>End date (optional)</span>
-          <input className="input mono" type="date" value={draft.endDate} onChange={(e) => { set('endDate', e.target.value); }} />
+          <input
+            className="input mono"
+            type="date"
+            value={draft.endDate}
+            onChange={(e) => {
+              set('endDate', e.target.value);
+            }}
+          />
         </label>
         <label className="field">
           <span>Day cutoff</span>
-          <input className="input mono" type="time" value={draft.dayCutoff} onChange={(e) => { set('dayCutoff', e.target.value); }} />
+          <input
+            className="input mono"
+            type="time"
+            value={draft.dayCutoff}
+            onChange={(e) => {
+              set('dayCutoff', e.target.value);
+            }}
+          />
         </label>
         <label className="field">
           <span>File names</span>
           <label className="row" style={{ height: 30 }}>
-            <input type="checkbox" checked={draft.renameFiles} onChange={(e) => { set('renameFiles', e.target.checked); }} />
-            <span className="mono" style={{ fontSize: 12 }}>YYYYMMDD_HHMMSS_Camera_Original.ext</span>
+            <input
+              type="checkbox"
+              checked={draft.renameFiles}
+              onChange={(e) => {
+                set('renameFiles', e.target.checked);
+              }}
+            />
+            <span className="mono" style={{ fontSize: 12 }}>
+              YYYYMMDD_HHMMSS_Camera_Original.ext
+            </span>
           </label>
         </label>
       </div>
       <div>
         <div className="row" style={{ marginBottom: 6 }}>
           <h3>Camera clock offsets</h3>
-          <span className="faint">time the camera showed vs UTC — fixed, cameras do not follow DST</span>
+          <span className="faint">
+            time the camera showed vs UTC — fixed, cameras do not follow DST
+          </span>
         </div>
         <table className="table">
           <thead>
@@ -128,7 +187,14 @@ export function ProjectForm({
             {draft.cameraClocks.map((c, i) => (
               <tr key={i}>
                 <td>
-                  <input className="input mono" value={c.cameraKey} aria-label="Camera key" onChange={(e) => { setClock(i, { cameraKey: e.target.value }); }} />
+                  <input
+                    className="input mono"
+                    value={c.cameraKey}
+                    aria-label="Camera key"
+                    onChange={(e) => {
+                      setClock(i, { cameraKey: e.target.value });
+                    }}
+                  />
                 </td>
                 <td>
                   <input
@@ -145,7 +211,15 @@ export function ProjectForm({
                 </td>
                 <td className="faint">{c.source}</td>
                 <td className="r">
-                  <button className="btn btn-sm btn-ghost" onClick={() => { set('cameraClocks', draft.cameraClocks.filter((_, j) => j !== i)); }}>
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => {
+                      set(
+                        'cameraClocks',
+                        draft.cameraClocks.filter((_, j) => j !== i),
+                      );
+                    }}
+                  >
                     Remove
                   </button>
                 </td>
@@ -156,7 +230,12 @@ export function ProjectForm({
         <button
           className="btn btn-sm"
           style={{ marginTop: 8 }}
-          onClick={() => { set('cameraClocks', [...draft.cameraClocks, { cameraKey: '', offsetMinutes: 0, source: 'user' }]); }}
+          onClick={() => {
+            set('cameraClocks', [
+              ...draft.cameraClocks,
+              { cameraKey: '', offsetMinutes: 0, source: 'user' },
+            ]);
+          }}
         >
           Add camera offset
         </button>

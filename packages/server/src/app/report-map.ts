@@ -38,12 +38,14 @@ export interface StoredReport {
   claudeNarrative: string | null;
 }
 
-const asFs = (s: string): FsType => ((FS_TYPES as readonly string[]).includes(s) ? (s as FsType) : 'other');
+const asFs = (s: string): FsType =>
+  (FS_TYPES as readonly string[]).includes(s) ? (s as FsType) : 'other';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function outcome(r: SessionReport): ReportSummary['outcome'] {
   if (!r.accounting.closes) return 'unbalanced';
-  if (r.status === 'red') return r.summary.failed.count + r.summary.unreadable.count > 0 ? 'errors' : 'incomplete';
+  if (r.status === 'red')
+    return r.summary.failed.count + r.summary.unreadable.count > 0 ? 'errors' : 'incomplete';
   return r.status === 'yellow' ? 'warnings' : 'ok';
 }
 
@@ -84,7 +86,8 @@ export function toApiReport(stored: StoredReport, r: SessionReport): ApiSessionR
       fsType: asFs(d.fileSystem),
       freeBeforeBytes: d.freeBeforeBytes,
       freeAfterBytes: d.freeAfterBytes,
-      avgBytesPerSec: r.timings.perDrive.find((p) => p.destinationId === d.id)?.avgBytesPerSecond ?? 0,
+      avgBytesPerSec:
+        r.timings.perDrive.find((p) => p.destinationId === d.id)?.avgBytesPerSecond ?? 0,
     })),
     summary: {
       copiedFiles: r.summary.copied.count,
@@ -94,7 +97,14 @@ export function toApiReport(stored: StoredReport, r: SessionReport): ApiSessionR
       excluded: Object.entries(stored.excludedByReason)
         .filter(([, n]) => n > 0)
         .map(([reason, files]) => ({
-          reason: (['junk', 'system', 'proxy', 'thumbnail', 'user-excluded', 'os-metadata'].includes(reason)
+          reason: ([
+            'junk',
+            'system',
+            'proxy',
+            'thumbnail',
+            'user-excluded',
+            'os-metadata',
+          ].includes(reason)
             ? reason
             : 'user-excluded') as ExcludeReason,
           files,
@@ -112,7 +122,8 @@ export function toApiReport(stored: StoredReport, r: SessionReport): ApiSessionR
       failed: s.failed,
       unreadable: s.unreadable,
       balanced:
-        s.cardTotal === s.copied + s.alreadyPresent + s.duplicates + s.excluded + s.failed + s.unreadable,
+        s.cardTotal ===
+        s.copied + s.alreadyPresent + s.duplicates + s.excluded + s.failed + s.unreadable,
     })),
     timeCorrections: r.timeCorrections.map((t) => ({
       camera: t.camera,

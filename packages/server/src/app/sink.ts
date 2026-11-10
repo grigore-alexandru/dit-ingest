@@ -52,7 +52,8 @@ export class RegistrySink implements CommitSink {
 
   commitBatch(records: VerifiedRecord[]): Promise<void> {
     const byDest = new Map<string, VerifiedRecord[]>();
-    for (const r of records) byDest.set(r.destinationId, [...(byDest.get(r.destinationId) ?? []), r]);
+    for (const r of records)
+      byDest.set(r.destinationId, [...(byDest.get(r.destinationId) ?? []), r]);
     try {
       for (const [destinationId, list] of byDest) {
         const reg = this.#registryFor(destinationId);
@@ -60,7 +61,8 @@ export class RegistrySink implements CommitSink {
         reg.withBatch(() => {
           for (const r of list) {
             const occupant = reg.files.findOccupant(driveId, r.relPath);
-            if (occupant?.destination.status === 'Verified' && occupant.file.hash === r.xxh128) continue;
+            if (occupant?.destination.status === 'Verified' && occupant.file.hash === r.xxh128)
+              continue;
             const rec = reg.files.insert(this.#input(r.itemId, r.xxh128));
             reg.files.markVerified(rec.fileId, driveId, r.relPath, r.xxh128);
           }

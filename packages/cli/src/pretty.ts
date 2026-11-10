@@ -1,24 +1,37 @@
 import type { ApiPlan, ApiSessionReport, Job, StatusResponse } from '@dit/shared';
 
 const GB = 1e9;
-const size = (b: number): string => (b >= GB ? `${(b / GB).toFixed(2)} GB` : `${(b / 1e6).toFixed(1)} MB`);
+const size = (b: number): string =>
+  b >= GB ? `${(b / GB).toFixed(2)} GB` : `${(b / 1e6).toFixed(1)} MB`;
 
 function status(s: StatusResponse): string {
-  const lines = [`Engine ${s.engine.version} (${s.engine.platform}) up since ${s.engine.startedAt}`, '', 'Sources:'];
+  const lines = [
+    `Engine ${s.engine.version} (${s.engine.platform}) up since ${s.engine.startedAt}`,
+    '',
+    'Sources:',
+  ];
   if (s.sources.length === 0) lines.push('  (none — insert a card or `dit scan --folder <path>`)');
   for (const x of s.sources)
     lines.push(
       `  ${x.volume.volumeKey}  ${x.card?.shortLabel ?? x.folderPath ?? x.volume.label ?? ''}  [${x.sourceKind}] ${x.scan.state}` +
-        (x.scan.state === 'scanned' ? ` · ${String(x.scan.fileCount)} files · ${size(x.scan.totalBytes)} · ${x.scan.cameras.join(', ')}` : ''),
+        (x.scan.state === 'scanned'
+          ? ` · ${String(x.scan.fileCount)} files · ${size(x.scan.totalBytes)} · ${x.scan.cameras.join(', ')}`
+          : ''),
     );
   lines.push('', 'Destinations:');
   if (s.destinations.length === 0) lines.push('  (none — `dit dest add <folder>`)');
   for (const d of s.destinations)
-    lines.push(`  ${d.driveId ?? '(not initialised)'}  ${d.name}  ${d.connected ? 'connected' : 'offline'}${d.warnings.length > 0 ? ` · ${d.warnings.join('; ')}` : ''}`);
+    lines.push(
+      `  ${d.driveId ?? '(not initialised)'}  ${d.name}  ${d.connected ? 'connected' : 'offline'}${d.warnings.length > 0 ? ` · ${d.warnings.join('; ')}` : ''}`,
+    );
   lines.push('', 'Jobs:');
   if (s.jobs.length === 0) lines.push('  (none)');
-  for (const j of s.jobs) lines.push(`  ${j.jobId}  ${j.kind} ${j.state}  ${String(j.filesDone)}/${String(j.filesTotal)} files · ${j.title}`);
-  if (s.singleCopy.files > 0) lines.push('', `⚠ ${String(s.singleCopy.files)} files exist in a single verified copy`);
+  for (const j of s.jobs)
+    lines.push(
+      `  ${j.jobId}  ${j.kind} ${j.state}  ${String(j.filesDone)}/${String(j.filesTotal)} files · ${j.title}`,
+    );
+  if (s.singleCopy.files > 0)
+    lines.push('', `⚠ ${String(s.singleCopy.files)} files exist in a single verified copy`);
   return `${lines.join('\n')}\n`;
 }
 
@@ -32,10 +45,14 @@ function plan(p: ApiPlan): string {
     'Days:',
     ...p.days.map((d) => `  ${d.label}: ${String(d.files)} files, ${size(d.bytes)}`),
     'Cameras:',
-    ...p.cameras.map((c) => `  ${c.label} (${c.model}) · ${String(c.items)} files · clock offset ${String(c.clock.offsetMinutes)} min`),
+    ...p.cameras.map(
+      (c) =>
+        `  ${c.label} (${c.model}) · ${String(c.items)} files · clock offset ${String(c.clock.offsetMinutes)} min`,
+    ),
     'Destinations:',
     ...p.destinations.map(
-      (d) => `  ${d.name}: ${String(d.newFiles)} new, ${String(d.existingFiles)} present, ${String(d.conflicts)} conflicts · needs ${size(d.requiredBytes)} of ${size(d.freeBytes)} free${d.sufficient ? '' : ' — NOT ENOUGH SPACE'}`,
+      (d) =>
+        `  ${d.name}: ${String(d.newFiles)} new, ${String(d.existingFiles)} present, ${String(d.conflicts)} conflicts · needs ${size(d.requiredBytes)} of ${size(d.freeBytes)} free${d.sufficient ? '' : ' — NOT ENOUGH SPACE'}`,
     ),
   ];
   if (p.blockers.length > 0) lines.push('Blockers:', ...p.blockers.map((b) => `  ✗ ${b}`));
@@ -52,7 +69,10 @@ function report(r: ApiSessionReport): string {
   return [
     `Session ${r.sessionId} — ${r.projectName}: ${r.outcome.toUpperCase()}`,
     `Copied ${String(r.summary.copiedFiles)} files (${size(r.summary.copiedBytes)}), already present ${String(r.summary.alreadyPresent)}, duplicates ${String(r.summary.duplicates)}, errors ${String(r.summary.errors)}`,
-    ...r.accounting.map((a) => `Card ${a.cardLabel}: total ${String(a.cardTotal)} · balanced ${a.balanced ? 'yes' : 'NO'}`),
+    ...r.accounting.map(
+      (a) =>
+        `Card ${a.cardLabel}: total ${String(a.cardTotal)} · balanced ${a.balanced ? 'yes' : 'NO'}`,
+    ),
     ...r.integrity.levels.map((l) => `Verification ${l.name}: ${l.result} (${l.detail})`),
     `MHL: ${r.integrity.mhlManifests.join(', ') || '(none)'}`,
     '',

@@ -19,9 +19,16 @@ function logger(): Logger & { warns: unknown[] } {
 describe('createNotifier', () => {
   it('macOS: osascript banner with escaped text plus afplay Glass', async () => {
     const calls: [string, string[]][] = [];
-    const n = createNotifier({ logger: logger(), platform: 'darwin', exec: (f, a) => (calls.push([f, a]), Promise.resolve()) });
+    const n = createNotifier({
+      logger: logger(),
+      platform: 'darwin',
+      exec: (f, a) => (calls.push([f, a]), Promise.resolve()),
+    });
     await n.notify({ title: 'Gata "A001"', body: 'a\\b\nc', kind: 'finished' });
-    expect(calls[0]).toEqual(['osascript', ['-e', 'display notification "a\\\\b c" with title "Gata \\"A001\\""']]);
+    expect(calls[0]).toEqual([
+      'osascript',
+      ['-e', 'display notification "a\\\\b c" with title "Gata \\"A001\\""'],
+    ]);
     expect(calls[1]).toEqual(['afplay', ['/System/Library/Sounds/Glass.aiff']]);
   });
 
@@ -43,7 +50,11 @@ describe('createNotifier', () => {
 
   it('Windows: runs powershell with an encoded script containing escaped title/body', async () => {
     const calls: [string, string[]][] = [];
-    const n = createNotifier({ logger: logger(), platform: 'win32', exec: (f, a) => (calls.push([f, a]), Promise.resolve()) });
+    const n = createNotifier({
+      logger: logger(),
+      platform: 'win32',
+      exec: (f, a) => (calls.push([f, a]), Promise.resolve()),
+    });
     await n.notify({ title: 'Say "hi" $env:X', body: 'a`b <c> & d', kind: 'safe-to-format' });
     const [file, args] = calls[0] ?? ['', []];
     expect(file).toBe('powershell.exe');
@@ -59,10 +70,16 @@ describe('createNotifier', () => {
 
   it('Windows: exec failure is logged, not thrown; error kind uses Hand sound', async () => {
     const log = logger();
-    const n = createNotifier({ logger: log, platform: 'win32', exec: () => Promise.reject(new Error('no powershell')) });
+    const n = createNotifier({
+      logger: log,
+      platform: 'win32',
+      exec: () => Promise.reject(new Error('no powershell')),
+    });
     await expect(n.notify({ title: 't', body: 'b', kind: 'error' })).resolves.toBeUndefined();
     expect(log.warns).toHaveLength(1);
-    expect(windowsToastScript({ title: 't', body: 'b', kind: 'error' })).toContain('SystemSounds]::Hand');
+    expect(windowsToastScript({ title: 't', body: 'b', kind: 'error' })).toContain(
+      'SystemSounds]::Hand',
+    );
   });
 
   it('other platforms are a logged no-op', async () => {
