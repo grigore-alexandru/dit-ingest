@@ -29,7 +29,7 @@ import {
   type ApiSessionReport,
   type SourcesResponse,
   type StatusResponse,
-  type SyncProposal,
+  type ApiSyncProposal,
   type SyncRequest,
   type Template,
   type TemplatesResponse,
@@ -56,7 +56,7 @@ export interface ApiClient {
   getJob(id: string): Promise<Job>;
   jobAction(id: string, action: JobAction): Promise<Job>;
   verify(body: VerifyRequest): Promise<Job>;
-  proposeSync(body: SyncRequest): Promise<SyncProposal>;
+  proposeSync(body: SyncRequest): Promise<ApiSyncProposal>;
   approveSync(proposalId: string, body: ApproveSyncRequest): Promise<Job>;
   listReports(projectId?: string): Promise<ReportsResponse>;
   getReport(sessionId: string): Promise<ApiSessionReport>;
@@ -163,7 +163,7 @@ export class HttpApiClient implements ApiClient {
     return this.call<Job>(name, { params: { id }, body: {} });
   };
   verify = (body: VerifyRequest) => this.call<Job>('verify', { body });
-  proposeSync = (body: SyncRequest) => this.call<SyncProposal>('proposeSync', { body });
+  proposeSync = (body: SyncRequest) => this.call<ApiSyncProposal>('proposeSync', { body });
   approveSync = (id: string, body: ApproveSyncRequest) => this.call<Job>('approveSync', { params: { id }, body });
   listReports = (projectId?: string) => this.call<ReportsResponse>('listReports', { query: { projectId } });
   getReport = (id: string) => this.call<ApiSessionReport>('getReport', { params: { id } });

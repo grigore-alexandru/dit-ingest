@@ -32,7 +32,7 @@ import type {
   ApiSessionReport,
   SourcesResponse,
   StatusResponse,
-  SyncProposal,
+  ApiSyncProposal,
   SyncRequest,
   Template,
   TemplatesResponse,
@@ -390,7 +390,7 @@ export class MockEngine implements ApiClient, EventStream {
     });
   verify = (body: VerifyRequest) =>
     this.respond<Job>(() => this.stubJob('verify', `Verify ${body.target.kind} (${body.mode ?? 'standard'})`));
-  proposeSync = (body: SyncRequest) => this.respond<SyncProposal>(() => mockSyncProposal(body.projectId));
+  proposeSync = (body: SyncRequest) => this.respond<ApiSyncProposal>(() => mockSyncProposal(body.projectId));
   approveSync = (proposalId: string, body: ApproveSyncRequest) =>
     this.respond<Job>(() => {
       const p = mockSyncProposal(PROJECT_LISBON);

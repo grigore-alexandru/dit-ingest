@@ -8,7 +8,7 @@ import type {
   ReportSummary,
   SessionId,
   ApiSessionReport,
-  SyncProposal,
+  ApiSyncProposal,
   Template,
   TemplateNode,
 } from '@dit/shared';
@@ -226,7 +226,7 @@ export function mockDrives(): DriveRecord[] {
   ];
 }
 
-export function mockSyncProposal(projectId: string): SyncProposal {
+export function mockSyncProposal(projectId: string): ApiSyncProposal {
   const lisbon = projectId === PROJECT_LISBON;
   const id = mockUuid(`sync-${projectId}`);
   return {

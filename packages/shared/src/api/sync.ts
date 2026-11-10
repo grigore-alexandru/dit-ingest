@@ -47,7 +47,7 @@ export const SyncActionSchema = z.object({
   /** For `conflict`: which version to keep as current; both are always preserved. */
   conflictChoices: z.array(DriveIdSchema).nullable(),
 });
-export type SyncAction = z.infer<typeof SyncActionSchema>;
+export type ApiSyncAction = z.infer<typeof SyncActionSchema>;
 
 /** POST /api/sync `{ projectId }` — `dit sync <project>`: compare replicas and propose actions. */
 export const SyncRequestSchema = z.object({ projectId: ProjectIdSchema });
@@ -64,7 +64,7 @@ export const SyncProposalSchema = z.object({
   /** e.g. "HDD 'LaCie 4TB' not connected — sync pending". */
   pendingReason: z.string().nullable(),
 });
-export type SyncProposal = z.infer<typeof SyncProposalSchema>;
+export type ApiSyncProposal = z.infer<typeof SyncProposalSchema>;
 
 /**
  * POST /api/sync/:proposalId/approve — approve the selected actions; returns the sync `Job`.

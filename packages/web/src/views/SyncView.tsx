@@ -1,4 +1,4 @@
-import type { SyncAction } from '@dit/shared';
+import type { ApiSyncAction } from '@dit/shared';
 import { useState } from 'react';
 import { useApi } from '../api/index.js';
 import { errorText, ErrorNote, Loading, useAsync } from '../components/common.js';
@@ -6,7 +6,7 @@ import { formatBytes, formatCount, formatIso } from '../lib/format.js';
 import { navigate } from '../lib/router.js';
 
 const STATUS_LABEL = { 'in-sync': 'in sync', behind: 'behind', divergent: 'divergent', missing: 'missing' } as const;
-const DESTRUCTIVE = new Set<SyncAction['kind']>(['delete', 'conflict']);
+const DESTRUCTIVE = new Set<ApiSyncAction['kind']>(['delete', 'conflict']);
 
 export function SyncView() {
   const api = useApi();
