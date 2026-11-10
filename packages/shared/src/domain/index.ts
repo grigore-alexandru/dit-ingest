@@ -11,3 +11,4 @@ export * from './identity-store.js';
 export * from './registry.js';
 export * from './time.js';
 export * from './report.js';
+export * from './plan.js';
