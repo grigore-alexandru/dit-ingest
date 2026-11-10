@@ -1,5 +1,7 @@
 import {
   API_ROUTES,
+  type AddDestinationRequest,
+  type AddDestinationResponse,
   ApiErrorSchema,
   buildPath,
   type ApiRouteName,
@@ -42,6 +44,8 @@ export interface ApiClient {
   getStatus(): Promise<StatusResponse>;
   getSources(): Promise<SourcesResponse>;
   getDestinations(): Promise<DestinationsResponse>;
+  /** Registers a folder (or drive root) as a destination; creates `_DIT/drive.json` when missing. */
+  addDestination(body: AddDestinationRequest): Promise<AddDestinationResponse>;
   listProjects(): Promise<ProjectsResponse>;
   getProject(id: string): Promise<Project>;
   createProject(body: CreateProjectRequest): Promise<Project>;
@@ -145,6 +149,7 @@ export class HttpApiClient implements ApiClient {
   getStatus = () => this.call<StatusResponse>('getStatus');
   getSources = () => this.call<SourcesResponse>('getSources');
   getDestinations = () => this.call<DestinationsResponse>('getDestinations');
+  addDestination = (body: AddDestinationRequest) => this.call<AddDestinationResponse>('addDestination', { body });
   listProjects = () => this.call<ProjectsResponse>('listProjects');
   getProject = (id: string) => this.call<Project>('getProject', { params: { id } });
   createProject = (body: CreateProjectRequest) => this.call<Project>('createProject', { body });

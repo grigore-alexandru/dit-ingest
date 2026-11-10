@@ -130,3 +130,16 @@ export const EjectResponseSchema = z.object({
   reason: z.string().nullable(),
 });
 export type EjectResponse = z.infer<typeof EjectResponseSchema>;
+
+/**
+ * POST /api/destinations — `dit dest add <path>`. Registers a folder (or a volume root) as a DIT
+ * destination: creates `_DIT/drive.json` when missing (never on a source, G1) and remembers it.
+ */
+export const AddDestinationRequestSchema = z.object({
+  path: z.string().min(1),
+  /** Drive name used in reports; defaults to the folder name. */
+  name: z.string().min(1).optional(),
+});
+export type AddDestinationRequest = z.input<typeof AddDestinationRequestSchema>;
+export const AddDestinationResponseSchema = z.object({ destination: DestinationSchema });
+export type AddDestinationResponse = z.infer<typeof AddDestinationResponseSchema>;

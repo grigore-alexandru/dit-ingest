@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { startServer } from './main.js';
+import { runPreflightCli, startServer } from './main.js';
 
-describe('startServer', () => {
-  it('is a function', () => {
+describe('main', () => {
+  it('exports the server entry points', () => {
     expect(typeof startServer).toBe('function');
-  });
-
-  it('resolves', async () => {
-    await expect(startServer()).resolves.toBeUndefined();
+    expect(typeof runPreflightCli).toBe('function');
   });
 });

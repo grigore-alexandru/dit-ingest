@@ -66,6 +66,7 @@ export async function acquireInstanceLock(
   paths: AppPaths,
   port: number,
   clock: Clock,
+  opts: { holdPort?: boolean } = {},
 ): Promise<{ release(): Promise<void> }> {
   fs.mkdirSync(nodePath.dirname(paths.lockFile), { recursive: true });
   const info = makeLockInfo('server', clock);
@@ -86,12 +87,15 @@ export async function acquireInstanceLock(
     }
   }
 
-  let server: net.Server;
-  try {
-    server = await bindPort(port);
-  } catch (e) {
-    removeOwnLock(paths.lockFile);
-    throw e;
+  // `holdPort: false`: the caller binds the port itself right after (the API server does).
+  let server: net.Server | null = null;
+  if (opts.holdPort ?? true) {
+    try {
+      server = await bindPort(port);
+    } catch (e) {
+      removeOwnLock(paths.lockFile);
+      throw e;
+    }
   }
 
   let released = false;
@@ -99,11 +103,14 @@ export async function acquireInstanceLock(
     async release() {
       if (released) return;
       released = true;
-      await new Promise<void>((resolve) => {
-        server.close(() => {
-          resolve();
+      const held = server;
+      if (held !== null) {
+        await new Promise<void>((resolve) => {
+          held.close(() => {
+            resolve();
+          });
         });
-      });
+      }
       removeOwnLock(paths.lockFile);
     },
   };

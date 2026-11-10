@@ -21,6 +21,8 @@ export const DIT_ERROR_CODES = [
   'NOT_FOUND',
   'INVALID_INPUT',
   'INTERNAL',
+  'UNAUTHORIZED',
+  'NOT_SAFE_TO_EJECT',
 ] as const;
 
 export type DitErrorCode = (typeof DIT_ERROR_CODES)[number];

@@ -294,6 +294,10 @@ export class MockEngine implements ApiClient, EventStream {
     }));
   getSources = () => this.respond<SourcesResponse>(() => ({ sources: this.sources.map((s) => s.source) }));
   getDestinations = () => this.respond<DestinationsResponse>(() => ({ destinations: this.destinations.map((d) => d.destination) }));
+  addDestination = () =>
+    this.respond<never>(() => {
+      throw new ApiRequestError(400, 'INVALID_INPUT', 'Adding destination folders is not available in the demo engine');
+    });
   listProjects = () => this.respond<ProjectsResponse>(() => ({ projects: [...this.projects.values()] }));
   getProject = (id: string) => this.respond(() => this.projects.get(id) ?? this.notFound('Project'));
   createProject = (body: CreateProjectRequest) =>
