@@ -6,7 +6,7 @@
 
 **Architecture:** One engine process (`@dit/server`) owns all state and I/O; the React UI (`@dit/web`) and the CLI (`@dit/cli`) are thin clients over a token-protected localhost HTTP + WebSocket API. OS-specific code lives behind `PlatformProvider` / `IoProvider` interfaces; the copy engine is a transactional per-file pipeline (`.part` → hash-verified → atomic no-replace rename → batched durable commit) driven by frozen, hash-identified plans.
 
-**Tech Stack:** Node 24 (ESM) · TypeScript strict · pnpm workspaces · SQLite · exiftool-vendored · native xxh128 · koffi FFI for OS calls · Fastify + ws · commander · zod · pino · luxon · React 18 + Vite + SVG · vitest · eslint 9 flat + typescript-eslint. Exact packages/versions: see `docs/research/libraries.md` (authoritative once written) and §4.
+**Tech Stack:** Node 24 (ESM) · TypeScript strict · pnpm workspaces · better-sqlite3 · exiftool-vendored · xxhash-addon (native XXH3-128) · koffi FFI for OS calls · Fastify + ws · commander · zod · pino · temporal-polyfill · React 18 + Vite + SVG · vitest · eslint 9 flat + typescript-eslint. Exact packages/versions: see `docs/research/libraries.md` (authoritative once written) and §4.
 
 **Source of truth for behavior:** `docs/spec/dit-ingest-spec.md` (Romanian). Every behavior it describes is a requirement. On behavior the spec wins; on process this plan wins. Judgment calls go to `docs/decisions.md`.
 
@@ -204,26 +204,24 @@ Later phases add (in their Task N.0): `ScanEntry`, `MediaItem`, `MediaGroup`, `T
 
 ---
 
-## 4. Library choices (finalized after research; see `docs/research/libraries.md`)
+## 4. Library choices (from `docs/research/libraries.md` — read it for versions, caveats and benchmarks)
 
-| Need | Choice | Why |
+| Need | Choice (exact pin) | Notes |
 | --- | --- | --- |
-| xxh128 | per research (native, streaming, prebuilt for darwin-arm64/x64 + win32-x64) | spec: native, not JS/WASM |
-| OS calls (F_NOCACHE, F_FULLFSYNC, renamex_np, MoveFileExW, CreateFileW no-buffering, SetThreadExecutionState, SetFileAttributesW) | `koffi` | prebuilt FFI, no compiler on the user's machines |
-| SQLite | per research (`better-sqlite3` preferred) | sync transactions, journal_mode=DELETE, synchronous=FULL |
-| Metadata | `exiftool-vendored` | bundled ExifTool, `-stay_open` |
-| Time zones | `luxon` | IANA math, deterministic |
-| Sun times | `suncalc` | spec |
-| HTTP / WS | `fastify` + `ws` | schema validation, small |
-| CLI | `commander` | standard |
-| Validation | `zod` | shared runtime schemas for API + config |
-| Logging | `pino` | structured JSON log = source for report narrative |
-| PDF | `pdfkit` | no Chromium download (disk budget) |
-| Notifications | `node-notifier` | macOS + Windows toasts |
-| UI | React 18 + Vite + plain SVG, `@fontsource` fonts bundled | offline, no CDN |
-| Tests | `vitest`; UI e2e with `playwright-core` driving the system Chrome (`channel: 'chrome'`, no browser download) | disk budget |
-
----
+| xxh128 | `xxhash-addon` 2.1.0 (`XXH3_128` streaming) | 17–26 GB/s; synchronous → call from a worker thread; passing a non-Buffer SIGSEGVs → always go through the typed wrapper in `src/hash/` |
+| OS calls | `koffi` 3.3.7 | F_NOCACHE only bypasses the cache for pages not already cached → set F_NOCACHE on the **writer** fd too, so verification reads come from the drive. Node `fs.fsync` already issues F_FULLFSYNC on macOS and FlushFileBuffers on Windows. Windows no-buffering = open flag `0x02000000` + aligned buffers |
+| SQLite | `better-sqlite3` 13.0.3 | `journal_mode=DELETE`, `synchronous=FULL`, **`fullfsync=ON`** on macOS; batch commits (~10–19 ms each) |
+| Metadata | `exiftool-vendored` 39.2.0 (ExifTool 13.61) | `readRaw`, minimal tag set, `maxProcs` 4; A6400: `OffsetTimeOriginal` present, no SubSec/SerialNumber, `InternalSerialNumber` identifies the body (not available with `-fast2`); preview 1616×1080 |
+| Time zones | `temporal-polyfill` 1.0.8 | Temporal API (native in Node 26) |
+| Sun times | `suncalc` 2.1.3 | |
+| HTTP / WS | `fastify` 5.12.8 + `ws` 8.22.2 | |
+| CLI | `commander` 15.1.0 | |
+| Validation / logging | `zod` 3.25.76, `pino` 9.14.0 (already in repo from Task 1.2; kept — decision D10) | |
+| PDF | `pdfmake` 0.3.14 with an embedded TTF font supporting ș/ț/ă | no Chromium |
+| Notifications | macOS: `osascript display notification` (+ `afplay` sound); Windows: SnoreToast via `node-notifier` | node-notifier fails on macOS 15 |
+| UI | React 18 + Vite + plain SVG, `@fontsource` fonts bundled | offline |
+| Tests | `vitest`; UI e2e with `playwright-core` driving system Chrome (`channel: 'chrome'`) | no browser download |
+| TypeScript | 5.x (not 7; typescript-eslint requires < 6.1) | |
 
 ## 5. Phases
 

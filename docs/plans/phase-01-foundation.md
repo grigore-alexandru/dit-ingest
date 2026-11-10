@@ -111,7 +111,8 @@ export function createFakeClock(startMs: number): Clock & { advance(ms: number):
 **Files:**
 - Create: `packages/server/src/hash/{xxh128.ts,xxh128.test.ts,index.ts}`
 - Create: `packages/server/src/platform/ffi/{index.ts,capabilities.ts,darwin.ts,win32.ts,ffi.test.ts}`
-- Modify: `packages/server/package.json` (add the hash package chosen in `docs/research/libraries.md` and `koffi`, exact versions)
+- Modify: `packages/server/package.json` (add `xxhash-addon@2.1.0` and `koffi@3.3.7`, exact versions; add both to root `pnpm.onlyBuiltDependencies` if their install scripts are needed)
+- Read: `docs/research/libraries.md` §1–§2 (test vectors, koffi signatures, F_NOCACHE caveat)
 
 **Interfaces (produces):**
 ```ts
@@ -125,9 +126,10 @@ export function selfTestXxh128(): { ok: boolean; failures: string[] };
 // ffi
 export interface FfiCapabilities { platform: 'darwin' | 'win32' | 'other'; nocacheRead: boolean; fullFsync: boolean; renameNoReplace: boolean; hideFile: boolean; preventSleep: boolean; preallocate: boolean; errors: string[]; }
 export interface NativeOs {
+  // NOTE: setNoCache must be applied to destination WRITER fds as well (pages cached by the write would otherwise satisfy the verify read from RAM).
   capabilities(): FfiCapabilities;
   setNoCache(fd: number): void;                 // darwin: fcntl(fd, F_NOCACHE=48, 1); throws if unsupported
-  fullFsync(fd: number): void;                  // darwin: fcntl(fd, F_FULLFSYNC=51); win32: no-op (fsync already flushes) 
+  fullFsync(fd: number): void;                  // darwin: fcntl(fd, F_FULLFSYNC=51) (Node fs.fsync already does this on darwin; keep explicit for dir fds); win32: no-op 
   renameNoReplace(from: string, to: string): void; // darwin: renamex_np(from,to,RENAME_EXCL=0x4); win32: MoveFileExW(from,to,MOVEFILE_WRITE_THROUGH=0x8); EEXIST/ERROR_ALREADY_EXISTS → DitError NAME_COLLISION
   hideFile(path: string): void;                 // win32: SetFileAttributesW(+FILE_ATTRIBUTE_HIDDEN); darwin: no-op (dot prefix used instead)
   preallocate(fd: number, bytes: number): boolean; // darwin: F_PREALLOCATE (F_ALLOCATEALL); win32: false (not supported here) — best effort
