@@ -1,0 +1,7 @@
+{
+  "project": "dit-ingest",
+  "phase": 0,
+  "status": "setup",
+  "phases": {},
+  "gates": { "A": null, "B": null }
+}

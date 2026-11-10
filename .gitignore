@@ -1,0 +1,28 @@
+# dependencies & builds
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+.vite/
+native/target/
+
+# real camera samples: local only, never committed
+fixtures/samples/
+
+# test artifacts (disk images, temp dirs)
+.tmp/
+*.dmg
+*.sparseimage
+*.vhd
+*.vhdx
+
+# OS junk
+.DS_Store
+Thumbs.db
+._*
+
+# local env
+.env
+*.log
+.worktrees/
