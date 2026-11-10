@@ -1,0 +1,15 @@
+{
+  "name": "@dit/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "dit": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@dit/shared": "workspace:*"
+  }
+}
