@@ -10,9 +10,17 @@ camera cards to one or more destination drives with verified xxh128 copies, orga
 `Trip - {Location} - {Month YYYY}/{Photos|Videos|Audio}/Day {NN} - {DD.MM.YYYY}/`, keeps a registry of cards,
 drives and files, writes ASC MHL manifests and produces session reports.
 
-The CLI lives in the DIT Ingest checkout: `node <repo>/packages/cli/dist/index.js` (call it `dit` below; if the
-user linked it, `dit` is on PATH). Every command prints JSON (add `--pretty` only to show the user a summary)
+The CLI lives in the DIT Ingest folder: `node "<repo>/packages/cli/dist/index.js"` (call it `dit` below; if
+the user linked it, `dit` is on PATH). `scripts/install-skill.mjs` fills in the folder; if you still see a
+placeholder, ask where DIT Ingest was downloaded. Every command prints JSON (add `--pretty` only to show the user a summary)
 and exits non-zero on errors with `{"error":{"code","message","details"}}`.
+
+## Talking to the user
+
+The user may know nothing about terminals or DIT work. Do the commands yourself; never ask them to type one.
+Answer in their language, in plain words ("your card", "your SSD", "a second copy"), not command names, hashes
+or error codes. Keep the screen open so they can watch, and say where to look ("the Ingest tab"). When you
+need a decision, ask one clear question.
 
 ## Start
 
@@ -21,8 +29,8 @@ and exits non-zero on errors with `{"error":{"code","message","details"}}`.
 3. `dit status --pretty` — tell the user what is attached: cards/folders, destination drives, running jobs,
    files that exist in a single copy.
 
-If the build is missing, run the start script from the repo (`scripts/start-mac.command` or
-`scripts\start-win.cmd`) or `pnpm install && pnpm build`.
+If the build is missing, run `pnpm install` then `pnpm build` in `<repo>` (or the start script
+`scripts/start-mac.command` / `scripts\start-win.cmd`). Node.js 24.6 or newer is required.
 
 ## Workflow
 
@@ -43,17 +51,19 @@ If the build is missing, run the start script from the repo (`scripts/start-mac.
    - "a wedding in Cluj" → template `event`, name `Wedding Cluj`, zone `Europe/Bucharest`.
    - Dates: start date = first shooting day in the project zone; add `--end` only if the user gives one.
    - Day cutoff defaults to 04:00 (shots before 04:00 belong to the previous day).
-   Show something like:
+     Show something like:
+
    > Project: **Trip - San Francisco - August 2026** · zone America/Los_Angeles · start 2026-08-07 ·
    > camera A6400 clock +03:00 (Romanian summer time) · files renamed `YYYYMMDD_HHMMSS_Camera_Original`.
    > OK to plan with these settings?
 
    Then: `dit project create --name "San Francisco" --start 2026-08-07 --zone America/Los_Angeles [--template trip] [--camera-offset <key>=+03:00]`.
+
 4. **Plan (dry run).** `dit plan --project "<name or id>" [--source <card>] [--dest <drive>]…`. Nothing is
    written. Summarise for the user: project folder, days and file counts, cameras and clock offsets,
    destinations (new / already present / conflicts, space), warnings, blockers and the `planHash`.
    If the plan has an inbox (files outside the project dates) or other blockers, explain them; the user decides.
-5. **Approve.** Only after the user explicitly says yes to *this* plan:
+5. **Approve.** Only after the user explicitly says yes to _this_ plan:
    `dit approve <plan-id> --hash <planHash>`. If the plan changed, the engine answers `PLAN_HASH_MISMATCH` —
    show the new plan and ask again.
 6. **Run.** `dit run <plan-id>` (add `--wait` to block until done; otherwise poll `dit job <job-id>`). The UI
@@ -63,13 +73,21 @@ If the build is missing, run the start script from the repo (`scripts/start-mac.
    `dit report <session-id> --narrative-file <file>` (facts only, from the report).
 8. **Sync replicas.** `dit sync <project>` proposes actions between the master and the backup drive. Approve
    with `dit sync <project> --approve <proposal-id> --hash <proposalHash> --actions <id,id,…> --wait`.
-9. **Eject.** `dit eject <card>`. The engine refuses (`NOT_SAFE_TO_EJECT`) while a job reads the card or until
-   every file is verified on the required number of physical drives (default 2). `--allow-unverified` exists,
-   but only use it when the user explicitly insists after you explained the risk.
+   Sync only works when the project is **already on both drives** (it was copied to two destinations at least
+   once). It cannot create the first backup of a project that lives on one drive: for that, plan the card
+   again with both drives as destinations (files already there are not copied twice). If the card is gone,
+   say that DIT Ingest cannot make a verified second copy of that project yet.
+9. **Rename ingested files.** Write `{"renames":[{"from":"…","to":"…"}]}` (paths inside the project folder)
+   to a file, `dit rename <project> --map <file.json>`, show the user the old and new names, and only after
+   their yes `dit rename approve <proposal-id> --hash <proposalHash>`. Never rename project files yourself.
+10. **Eject.** `dit eject <card>`. The engine refuses (`NOT_SAFE_TO_EJECT`) while a job reads the card or until
+    every file is verified on the required number of physical drives (default 2). The card is read again before
+    answering. Copies made by ingest and by Sync count; files copied by hand do not. `--allow-unverified` exists,
+    but only use it when the user explicitly insists after you explained the risk.
 
 ## Approval rules (non-negotiable)
 
-- **Claude never approves on its own.** Plans, sync proposals, quarantine deletions/purges, re-plans that move
+- **Claude never approves on its own.** Plans, sync proposals, renames, quarantine deletions/purges, re-plans that move
   files, and migrations are approved only after the user has seen them and said yes explicitly. Then, and only
   then, pass the exact hash you showed (`--hash`). A general "go ahead" given before the plan existed is not
   approval of the plan.
