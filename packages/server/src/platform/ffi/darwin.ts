@@ -22,6 +22,24 @@ const F_PEOFPOSMODE = 3;
 // <stdio.h>
 const RENAME_EXCL = 0x4;
 const EEXIST = 17;
+const ENOTSUP = 45;
+
+/**
+ * Fallback for volumes whose filesystem lacks RENAME_EXCL (exFAT, FAT32 on macOS answer ENOTSUP):
+ * refuse an existing target explicitly, then do a plain rename. The engine holds the destination
+ * lock and writes under unique temp names, so the check-then-rename window is not contended.
+ */
+export function renameNoReplaceFallback(from: string, to: string): void {
+  let taken = true;
+  try {
+    fs.lstatSync(to);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+    taken = false;
+  }
+  if (taken) throw new DitError('NAME_COLLISION', 'rename target already exists', { from, to });
+  fs.renameSync(from, to);
+}
 
 /** `int fcntl(int fd, int cmd, ...)`: variadic, so extra args are passed as (type, value) pairs. */
 type Fcntl = (fd: number, cmd: number, ...typeAndValue: unknown[]) => number;
@@ -107,6 +125,10 @@ export function createDarwinOs(): NativeOs {
       const code = errno();
       if (code === EEXIST) {
         throw new DitError('NAME_COLLISION', 'rename target already exists', { from, to });
+      }
+      if (code === ENOTSUP) {
+        renameNoReplaceFallback(from, to);
+        return;
       }
       throw errnoError('renamex_np', code, from, to);
     },

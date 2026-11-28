@@ -62,6 +62,17 @@ import { Catalog, DriveRegistry } from '../registry/index.js';
 import { classify, accounting as scanAccounting, scanSource } from '../scan/index.js';
 import { listVerifiedCopies } from '../verify/index.js';
 import { validateZones } from '../time/index.js';
+import {
+  allCopies,
+  cardHealthOf,
+  singleCopyOf,
+  type CardFile,
+  type CopyRun,
+  type SyncedCopy,
+  type DriveProbe,
+  type ItemCopies,
+} from './card-copies.js';
+import { copyRunOf } from './copy-runs.js';
 import { toApiPlan, toDomainEdits, type PlanMeta } from './plan-map.js';
 import { ProgressModel } from './progress.js';
 import { StateStore, createJsonIdentityStore, writeJsonAtomic } from './store.js';
@@ -72,7 +83,7 @@ import {
   folderSourceKey,
   volumeForFolder,
 } from './volumes.js';
-import type { FrozenPlan } from '@dit/shared';
+import type { CardHealth, Category, FrozenPlan } from '@dit/shared';
 import { AppPersistence } from './persist.js';
 import { autoResume, restoreAtStartup } from './resume.js';
 
@@ -117,6 +128,7 @@ interface ScanInfo {
   totalBytes: number;
   cameras: string[];
   byCategory: Source['scan']['byCategory'];
+  byExtension: Source['scan']['byExtension'];
   firstCaptureLocal: string | null;
   lastCaptureLocal: string | null;
   scannedAt: IsoUtc | null;
@@ -134,8 +146,8 @@ export interface JobRecord {
   model: ProgressModel;
   sourceVolumeKeys: string[];
   control: { pause(): Promise<void>; resume(): Promise<void>; cancel(): Promise<void> } | null;
-  /** Verified copies by item: physical disk keys holding it (G7 single-copy banner). */
-  copies: Map<string, { cardId: string | null; bytes: number; disks: Set<string> }>;
+  /** Verified copies by item (G7: card health and the single-copy banner). */
+  copies: Map<string, ItemCopies>;
   timer: NodeJS.Timeout | null;
   lastEmit: number;
 }
@@ -146,6 +158,7 @@ const NOT_SCANNED: ScanInfo = {
   totalBytes: 0,
   cameras: [],
   byCategory: [],
+  byExtension: [],
   firstCaptureLocal: null,
   lastCaptureLocal: null,
   scannedAt: null,
@@ -180,9 +193,17 @@ export class App {
   readonly metadata = new MetadataReader();
   readonly plans = new Map<string, PlanEntry>();
   readonly jobs = new Map<string, JobRecord>();
+  /** Copies made by ingest jobs that ended before this engine run. */
+  readonly pastRuns: CopyRun[] = [];
+  /** Verified copies made by Sync, by content hash. */
+  readonly #synced = new Map<string, SyncedCopy[]>();
   readonly mhlCreator: MhlCreator;
   readonly #registries = new Map<string, { root: string; reg: DriveRegistry }>();
   readonly #scans = new Map<string, ScanInfo>();
+  /** Media files of each card as last read in this engine run. */
+  readonly #cardFiles = new Map<string, { generation: number; files: CardFile[] }>();
+  /** Connected destinations as of the last `destRuntimes()`. */
+  #destCache = new Map<string, DestRuntime>();
   readonly #savedDrives = new Set<string>();
   readonly #thumbs = new Map<string, string>();
   #sleep: SleepHandle | null = null;
@@ -278,6 +299,12 @@ export class App {
   async #onDeviceEvent(type: string, entry: DeviceEntry): Promise<void> {
     try {
       if (type === 'source-inserted') {
+        // A card that comes back may hold new shots: what it held before says nothing until it is read.
+        const identified = new Set<string>(
+          this.devices.list().flatMap((e) => (e.card === null ? [] : [e.card.cardId])),
+        );
+        for (const id of this.#cardFiles.keys())
+          if (!identified.has(id)) this.#cardFiles.delete(id);
         const s = (await this.sources()).find((x) => x.volume.volumeKey === entry.volume.volumeKey);
         if (s) this.emit({ type: 'source.attached', source: s });
         await autoResume(this);
@@ -385,6 +412,7 @@ export class App {
       out.push({ driveId: drive.driveId, name: drive.name, root: p, volume, isFolder: true });
     }
     for (const d of out) this.#rememberDrive(d);
+    this.#destCache = new Map(out.map((d) => [d.driveId, d]));
     return out;
   }
 
@@ -590,8 +618,25 @@ export class App {
           );
         });
       }
+      const identity = this.devices.list().find((e) => e.volume.volumeKey === s.volumeKey)?.card;
+      if (identity) this.#cardFiles.delete(identity.cardId);
       const res = await scanSource(s.root);
       const cls = res.entries.map(classify);
+      if (s.kind === 'card' && identity) {
+        await this.openCopyDrives(identity.cardId);
+        this.#cardFiles.set(identity.cardId, {
+          generation: identity.generation,
+          // Every media file, plus anything unknown that has content (G7).
+          files: res.entries.filter((e, i) => {
+            const c = cls[i];
+            return (
+              c !== undefined &&
+              c.excludeReason === undefined &&
+              (c.category !== 'other' || e.sizeBytes > 0)
+            );
+          }),
+        });
+      }
       const acc = scanAccounting(res.entries, cls);
       const byCategory = (['photo', 'video', 'audio', 'other'] as const)
         .map((category) => {
@@ -601,6 +646,21 @@ export class App {
           return { category, files: list.length, bytes: list.reduce((n, e) => n + e.sizeBytes, 0) };
         })
         .filter((c) => c.files > 0);
+      const extMap = new Map<
+        string,
+        { ext: string; category: Category; files: number; bytes: number }
+      >();
+      res.entries.forEach((e, i) => {
+        const c = cls[i];
+        if (c === undefined || c.excludeReason !== undefined) return;
+        const ext = e.ext.toUpperCase();
+        const key = `${ext}|${c.category}`;
+        const cur = extMap.get(key) ?? { ext, category: c.category, files: 0, bytes: 0 };
+        cur.files += 1;
+        cur.bytes += e.sizeBytes;
+        extMap.set(key, cur);
+      });
+      const byExtension = [...extMap.values()].sort((a, b) => b.bytes - a.bytes);
       const media = res.entries.filter((_, i) => {
         const c = cls[i];
         return (
@@ -641,6 +701,7 @@ export class App {
         totalBytes: res.entries.reduce((n, e) => n + e.sizeBytes, 0),
         cameras,
         byCategory,
+        byExtension,
         firstCaptureLocal: times[0] ?? null,
         lastCaptureLocal: times[times.length - 1] ?? null,
         scannedAt: this.now(),
@@ -1066,44 +1127,100 @@ export class App {
 
   // ------------------------------------------------------------------------------------------- status
 
-  /** G7 per card from this session's ingest jobs. */
-  cardHealth(
-    cardId: string,
-  ): Source['card'] extends infer C ? (C extends { health: infer H } ? H : never) : never {
-    let any = false;
-    let failed = false;
-    let minDisks = Infinity;
-    for (const r of this.jobs.values()) {
-      if (r.job.kind !== 'ingest') continue;
-      for (const c of r.copies.values()) {
-        if (c.cardId !== cardId) continue;
-        any = true;
-        minDisks = Math.min(minDisks, c.disks.size);
-      }
-      if (r.job.state === 'failed') failed = true;
+  /** Ingest jobs of this and earlier engine runs, as far as copies are concerned. */
+  copyRuns(): CopyRun[] {
+    const current = [...this.jobs.values()].flatMap((r) =>
+      r.job.kind === 'ingest'
+        ? [copyRunOf(r.job, this.plans.get(r.job.planId ?? '')?.plan, r.copies)]
+        : [],
+    );
+    return [...this.pastRuns, ...current];
+  }
+
+  addSyncedCopies(copies: readonly SyncedCopy[]): void {
+    for (const c of copies) this.#synced.set(c.hash, [...(this.#synced.get(c.hash) ?? []), c]);
+  }
+
+  #driveProbe(): DriveProbe {
+    return {
+      laterCopies: (hash, sizeBytes) =>
+        (this.#synced.get(hash) ?? []).filter((c) => c.sizeBytes === sizeBytes),
+      diskOf: (t) => {
+        const live = this.#destCache.get(t.driveId);
+        return live === undefined
+          ? t.diskAtCopy
+          : (live.volume.physicalDiskKey ?? `drive:${t.driveId}`);
+      },
+      stillThere: (t, sizeBytes) => {
+        const root = this.#destCache.get(t.driveId)?.root;
+        if (root === undefined) return false;
+        const at = (rel: string): boolean => {
+          const st = fs.statSync(nodePath.join(root, rel), { throwIfNoEntry: false });
+          return st?.isFile() === true && st.size === sizeBytes;
+        };
+        if (at(t.relPath)) return true;
+        // Renamed or moved by the engine since: the drive registry knows where the copy is now.
+        const reg = this.#registries.get(t.driveId)?.reg;
+        if (reg === undefined || t.hash === '') return false;
+        return reg.files
+          .findByHash(t.hash)
+          .flatMap((f) => reg.files.getDestinations(f.fileId))
+          .some(
+            (d) =>
+              d.driveId === t.driveId &&
+              d.status === 'Verified' &&
+              d.relPath !== null &&
+              at(d.relPath),
+          );
+      },
+    };
+  }
+
+  /** Opens the registries of connected drives holding copies of a card (needed to follow renames). */
+  async openCopyDrives(cardId: string): Promise<void> {
+    const probe = this.#driveProbe();
+    const used = new Set(
+      this.copyRuns().flatMap((r) =>
+        [...r.copies.values()]
+          .filter((c) => c.cardId === cardId)
+          .flatMap((c) => allCopies(c, probe).map((t) => t.driveId)),
+      ),
+    );
+    for (const d of await this.destRuntimes()) {
+      if (!used.has(d.driveId)) continue;
+      await this.openRegistry(d).catch((e: unknown) => {
+        this.logger.warn({ err: (e as Error).message, driveId: d.driveId }, 'registry not opened');
+      });
     }
-    if (failed) return 'errors';
-    if (!any || minDisks === 0) return 'incomplete';
-    return minDisks >= this.config.safety.requiredCopies ? 'safe-to-format' : 'single-copy';
+  }
+
+  /** G7 per card, from every recorded ingest job and the card as last read. */
+  cardHealth(cardId: string): CardHealth {
+    const read = this.#cardFiles.get(cardId);
+    const generation =
+      read?.generation ??
+      this.devices.list().find((e) => e.card?.cardId === cardId)?.card?.generation ??
+      this.catalog.cards.get(cardId as CardId)?.generation ??
+      null;
+    return cardHealthOf(
+      { cardId, generation, files: read?.files ?? null },
+      this.copyRuns(),
+      this.config.safety.requiredCopies,
+      this.#driveProbe(),
+    );
   }
 
   singleCopy(): SingleCopySummary {
-    const byItem = new Map<string, { cardId: string | null; bytes: number; disks: Set<string> }>();
-    for (const r of this.jobs.values()) {
-      if (r.job.kind !== 'ingest') continue;
-      for (const [k, c] of r.copies) byItem.set(k, c);
-    }
-    const single = [...byItem.values()].filter(
-      (c) => c.disks.size > 0 && c.disks.size < this.config.safety.requiredCopies,
+    const single = singleCopyOf(
+      this.copyRuns(),
+      this.config.safety.requiredCopies,
+      this.#driveProbe(),
     );
-    const cards = new Map<string, number>();
-    for (const c of single)
-      if (c.cardId !== null) cards.set(c.cardId, (cards.get(c.cardId) ?? 0) + 1);
     const known = this.catalog.cards;
     return {
-      files: single.length,
-      bytes: single.reduce((n, c) => n + c.bytes, 0),
-      cards: [...cards].map(([cardId, files]) => ({
+      files: single.files,
+      bytes: single.bytes,
+      cards: [...single.cards].map(([cardId, files]) => ({
         cardId: cardId as CardId,
         shortLabel: known.get(cardId as CardId)?.shortLabel ?? null,
         files,
@@ -1148,12 +1265,18 @@ export class App {
     const attached = new Set(
       this.sourceRuntimes().flatMap((s) => (s.entry?.card ? [s.entry.card.cardId] : [])),
     );
+    const probe = this.#driveProbe();
+    const runs = this.copyRuns();
     return {
       cards: this.catalog.cards.list().map((c) => {
         let verifiedCopies = 0;
-        for (const r of this.jobs.values())
+        for (const r of runs)
           for (const x of r.copies.values())
-            if (x.cardId === c.cardId) verifiedCopies = Math.max(verifiedCopies, x.disks.size);
+            if (x.cardId === c.cardId)
+              verifiedCopies = Math.max(
+                verifiedCopies,
+                new Set(allCopies(x, probe).map((t) => probe.diskOf(t))).size,
+              );
         return {
           cardId: c.cardId,
           shortLabel: c.shortLabel,

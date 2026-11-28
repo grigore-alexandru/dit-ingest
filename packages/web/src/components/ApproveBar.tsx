@@ -7,7 +7,7 @@ export function approveBlockers(plan: ApiPlan): string[] {
   if (plan.inbox.length > 0 && !out.some((b) => b.toLowerCase().includes('inbox'))) {
     out.unshift(`${String(plan.inbox.length)} file(s) in the Inbox need a decision`);
   }
-  if (plan.state !== 'draft') out.push(`ApiPlan is ${plan.state}`);
+  if (plan.state !== 'draft') out.push(`Plan is ${plan.state}`);
   return out;
 }
 
@@ -46,12 +46,12 @@ export function ApproveBar({
           </div>
         ) : plan.state === 'expired' ? (
           <div>
-            <strong className="accent">ApiPlan expired</strong>{' '}
+            <strong className="accent">Plan expired</strong>{' '}
             <span className="muted">{plan.expiredReason}</span>
           </div>
         ) : (
           <div>
-            <strong>ApiPlan {plan.state}.</strong>{' '}
+            <strong>Plan {plan.state}.</strong>{' '}
             <span className="muted">
               The engine re-checks card, destinations and space at start.
             </span>

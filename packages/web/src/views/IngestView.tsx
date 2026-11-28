@@ -1,7 +1,7 @@
 import type { Destination, IsoUtc, Project, Source, Template } from '@dit/shared';
 import { useState } from 'react';
 import { useApi } from '../api/index.js';
-import { errorText, ErrorNote, Loading, useAsync } from '../components/common.js';
+import { Bar, errorText, ErrorNote, Loading, useAsync } from '../components/common.js';
 import { DEVICE_LABEL, DeviceIcon } from '../components/DeviceIcon.js';
 import { formatBytes, formatCount, formatLocalDateTime } from '../lib/format.js';
 import { navigate } from '../lib/router.js';
@@ -63,6 +63,56 @@ function settingsBody(d: ProjectDraft) {
   };
 }
 
+const CATEGORY_LABEL: Record<string, string> = {
+  photo: 'Photos',
+  video: 'Videos',
+  audio: 'Audio',
+  other: 'Other',
+};
+
+/** Free space of a volume as a bar plus "x free of y" (nothing when the volume is unknown). */
+function Capacity({ volume }: { volume: Source['volume'] | null }) {
+  if (!volume || volume.capacityBytes <= 0) return null;
+  const used = volume.capacityBytes - volume.freeBytes;
+  return (
+    <div style={{ marginTop: 4 }}>
+      <Bar
+        fraction={used / volume.capacityBytes}
+        accent={volume.freeBytes / volume.capacityBytes < 0.1}
+      />
+      <div className="faint mono" style={{ fontSize: 11.5 }}>
+        {formatBytes(volume.freeBytes)} free of {formatBytes(volume.capacityBytes)} ·{' '}
+        {formatBytes(used)} used
+      </div>
+    </div>
+  );
+}
+
+/** File count and size per type (Photos / Videos / …) and per extension (ARW, MP4, …). */
+function FileTypes({ scan }: { scan: Source['scan'] }) {
+  if (scan.state !== 'scanned' || scan.fileCount === 0) return null;
+  return (
+    <div style={{ marginTop: 4 }}>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+        {scan.byCategory.map((c) => (
+          <span key={c.category} className="tag" title={formatBytes(c.bytes)}>
+            {CATEGORY_LABEL[c.category] ?? c.category}: {formatCount(c.files)} ·{' '}
+            {formatBytes(c.bytes)}
+          </span>
+        ))}
+      </div>
+      <div className="faint mono" style={{ fontSize: 11.5, marginTop: 2 }}>
+        {scan.byExtension
+          .map(
+            (e) =>
+              `${e.ext === '' ? '(none)' : e.ext} ${formatCount(e.files)} · ${formatBytes(e.bytes)}`,
+          )
+          .join('  |  ')}
+      </div>
+    </div>
+  );
+}
+
 function SourceRow({
   s,
   checked,
@@ -95,6 +145,8 @@ function SourceRow({
           {formatLocalDateTime(s.scan.firstCaptureLocal)} →{' '}
           {formatLocalDateTime(s.scan.lastCaptureLocal)}
         </div>
+        <FileTypes scan={s.scan} />
+        <Capacity volume={s.sourceKind === 'folder' ? null : s.volume} />
       </div>
       <span className="faint mono">{s.volume.fsType}</span>
     </label>
@@ -125,9 +177,10 @@ function DestRow({
         <strong>{d.name}</strong>
         <div className="muted" style={{ fontSize: 12 }}>
           {d.volume
-            ? `${DEVICE_LABEL[d.volume.kind]} · ${d.volume.fsType.toUpperCase()} · ${formatBytes(d.volume.freeBytes)} free of ${formatBytes(d.volume.capacityBytes)}`
+            ? `${DEVICE_LABEL[d.volume.kind]} · ${d.volume.fsType.toUpperCase()}`
             : 'Not connected'}
         </div>
+        <Capacity volume={d.volume} />
         {d.warnings.map((w) => (
           <div key={w} className="faint" style={{ fontSize: 11.5 }}>
             {w}

@@ -328,6 +328,36 @@ export async function runCommand(api: ApiClient, cmd: string, p: Parsed): Promis
         projectId: resolveProject(projects, a1).settings.projectId,
       });
     }
+    case 'rename': {
+      // dit rename <project> --map <file.json>   → proposal (nothing touched)
+      // dit rename approve <proposal-id> --hash <hash>
+      if (a1 === 'approve') {
+        const hash = str(v.hash);
+        if (a2 === undefined || hash === undefined)
+          throw new CliError(
+            'INVALID_INPUT',
+            'Usage: dit rename approve <proposal-id> --hash <proposal-hash>',
+            {},
+            2,
+          );
+        return api.request('POST', `/api/renames/${a2}/approve`, { proposalHash: hash });
+      }
+      const mapFile = str(v.map);
+      if (a1 === undefined || mapFile === undefined)
+        throw new CliError(
+          'INVALID_INPUT',
+          'Usage: dit rename <project> --map <file.json> [--drive <drive>]  (file: [{"from","to"}, …], paths relative to the project folder)',
+          {},
+          2,
+        );
+      const renames = JSON.parse(fs.readFileSync(mapFile, 'utf8')) as unknown;
+      const { projects } = await api.request<ProjectsResponse>('GET', '/api/projects');
+      return api.request('POST', '/api/renames', {
+        projectId: resolveProject(projects, a1).settings.projectId,
+        ...(str(v.drive) === undefined ? {} : { driveId: str(v.drive) }),
+        renames,
+      });
+    }
     case 'report':
     case 'reports': {
       if (a1 === undefined || a1 === 'list') {

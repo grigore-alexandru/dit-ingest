@@ -108,6 +108,24 @@ describe('role assignment', () => {
     expect(assignRole(vol('a', '/x', 'sd-card'), ins([]))).toBe('source-candidate');
     expect(assignRole(vol('a', '/x', 'ssd'), ins(['PRIVATE', 'notes']))).toBe('source-candidate'); // CFexpress reader
     expect(assignRole(vol('a', '/x', 'ssd'), ins(['Footage']))).toBe('unassigned');
+    // A general-purpose SSD that also holds a DCIM folder among many project folders is not a card.
+    expect(
+      assignRole(
+        vol('a', '/x', 'ssd'),
+        ins([
+          'DCIM',
+          'Music',
+          'Portfolio',
+          'Vlogs',
+          'Movies',
+          'Trip - Lisbon',
+          'System Volume Information',
+        ]),
+      ),
+    ).toBe('unassigned');
+    expect(assignRole(vol('a', '/x', 'ssd'), ins(['DCIM', 'PRIVATE', 'AVF_INFO', 'MISC']))).toBe(
+      'source-candidate',
+    );
     expect(assignRole(vol('a', '/x', 'disk-image'), ins(['DCIM']))).toBe('source-candidate');
     expect(assignRole(vol('a', '/x', 'internal-laptop'), ins(['DCIM']))).toBe('unassigned');
     expect(assignRole(vol('a', '/x', 'network'), ins(['DCIM']))).toBe('unassigned');

@@ -261,6 +261,14 @@ function summarize(catalog: CatalogFile[]): Source['scan'] {
     c.bytes += f.size;
     cats.set(f.category, c);
   }
+  const exts = new Map<string, { ext: string; category: Category; files: number; bytes: number }>();
+  for (const f of catalog) {
+    const ext = (/\.([^./]+)$/.exec(f.name)?.[1] ?? '').toUpperCase();
+    const e = exts.get(`${ext}|${f.category}`) ?? { ext, category: f.category, files: 0, bytes: 0 };
+    e.files += 1;
+    e.bytes += f.size;
+    exts.set(`${ext}|${f.category}`, e);
+  }
   const times = catalog
     .map((f) => f.cameraClockMs)
     .filter((t): t is number => t !== null && t > utc('2010-01-01T00:00:00'));
@@ -271,6 +279,7 @@ function summarize(catalog: CatalogFile[]): Source['scan'] {
     totalBytes: catalog.reduce((s, f) => s + f.size, 0),
     cameras: [],
     byCategory: [...cats].map(([category, v]) => ({ category, ...v })),
+    byExtension: [...exts.values()].sort((a, b) => b.bytes - a.bytes),
     firstCaptureLocal: times.length ? local(Math.min(...times)) : null,
     lastCaptureLocal: times.length ? local(Math.max(...times)) : null,
     scannedAt: '2026-11-09T08:41:12.000Z' as IsoUtc,

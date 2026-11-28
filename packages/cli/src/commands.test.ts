@@ -34,6 +34,7 @@ function source(volumeKey: string, label: string): Source {
       totalBytes: 0,
       cameras: [],
       byCategory: [],
+      byExtension: [],
       firstCaptureLocal: null,
       lastCaptureLocal: null,
       scannedAt: null,

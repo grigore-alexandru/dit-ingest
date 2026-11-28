@@ -1,4 +1,5 @@
 import {
+  committedRecords,
   createRealIo,
   HashPool,
   recover,
@@ -6,7 +7,11 @@ import {
   type RecoveryReport,
 } from '../engine/index.js';
 import { isDitError } from '../errors/index.js';
+import type { FrozenPlan } from '@dit/shared';
 import type { App, JobRecord, PlanEntry } from './app.js';
+import { copyCollector } from './card-copies.js';
+import { copyRunOf } from './copy-runs.js';
+import type { PersistedJob } from './persist.js';
 import { launchIngest, newIngestRecord, resumableAt, TERMINAL } from './ingest.js';
 import { RegistrySink } from './sink.js';
 
@@ -66,6 +71,21 @@ export async function recoverAt(app: App, roots: string[]): Promise<RecoveryRepo
   }
 }
 
+/** Finished jobs are not listed again, but what they copied still counts (G7). */
+function restorePastRuns(app: App, jobs: readonly PersistedJob[]): void {
+  for (const job of jobs) {
+    const plan = app.plans.get(job.planId ?? '')?.plan;
+    if (!TERMINAL.has(job.state) || !plan?.approval) continue;
+    try {
+      const collected = copyCollector(plan as FrozenPlan);
+      collected.add(committedRecords(app.paths.journalsDir, plan.sessionId));
+      app.pastRuns.push(copyRunOf(job, plan, collected.copies));
+    } catch (e) {
+      app.logger.warn({ err: (e as Error).message, jobId: job.jobId }, 'copies not restored');
+    }
+  }
+}
+
 /**
  * Startup: plans and ingest jobs come back from app data; recovery runs over the connected destinations of
  * unfinished jobs (no other drive is touched); every unfinished job becomes `interrupted` with a working
@@ -73,7 +93,11 @@ export async function recoverAt(app: App, roots: string[]): Promise<RecoveryRepo
  */
 export async function restoreAtStartup(app: App): Promise<void> {
   for (const e of app.persist.loadPlans()) app.plans.set(e.plan.planId, e);
-  const unfinished = app.persist.loadJobs().flatMap((job) => {
+  const jobs = app.persist.loadJobs();
+  restorePastRuns(app, jobs);
+  app.addSyncedCopies(app.persist.loadSyncedCopies());
+  await app.destRuntimes();
+  const unfinished = jobs.flatMap((job) => {
     if (TERMINAL.has(job.state) || app.jobs.has(job.jobId)) return [];
     const entry = app.plans.get(job.planId ?? '');
     return entry === undefined || entry.plan.approval === null ? [] : [{ job, entry }];

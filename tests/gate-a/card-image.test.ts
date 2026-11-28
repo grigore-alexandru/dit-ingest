@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const CLI = nodePath.join(REPO, 'packages/cli/dist/index.js');
 const HASH_MODULE = nodePath.join(REPO, 'packages/server/dist/hash/index.js');
-const SAMPLES = '/Users/alexandru_grigore/Documents/Coding/dit-ingest/fixtures/samples'; // READ-ONLY (G12)
+const SAMPLES = fileURLToPath(new URL('../../fixtures/samples', import.meta.url)); // READ-ONLY (G12)
 let parsePlist: (xml: string) => unknown;
 
 type Json = Record<string, unknown>;

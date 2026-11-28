@@ -25,6 +25,7 @@ import {
   toCopyPlanInput,
 } from '../planner/index.js';
 import type { App, DestRuntime, JobRecord, PlanEntry } from './app.js';
+import { copyCollector } from './card-copies.js';
 import { ProgressModel } from './progress.js';
 import { saveAndWriteReport, type ReportContext } from './reports.js';
 import { RegistrySink } from './sink.js';
@@ -196,14 +197,17 @@ export function newIngestRecord(app: App, entry: PlanEntry, job: JobRecord['job'
   const model = ingestModel(app, entry, job.jobId, input);
   model.state = job.state;
   const projectRel = projectRelOf(plan);
-  for (const r of committedRecords(app.paths.journalsDir, plan.sessionId))
+  const committed = committedRecords(app.paths.journalsDir, plan.sessionId);
+  for (const r of committed)
     model.set(r.itemId, r.destinationId, 'Verified', projectRel(r.destinationId, r.relPath));
+  const collected = copyCollector(plan);
+  collected.add(committed);
   return {
     job,
     model,
     sourceVolumeKeys: plan.sources.map((s) => s.sourceId),
     control: null,
-    copies: new Map(),
+    copies: collected.copies,
     timer: null,
     lastEmit: 0,
   };
@@ -300,9 +304,9 @@ export function launchIngest(
         'Copies verified before the interruption were kept; unfinished files restarted from zero',
       atUtc: app.now(),
     });
-  const disks = new Map<string, string>(
-    dests.map((d) => [d.driveId, d.volume.physicalDiskKey ?? `drive:${d.driveId}`]),
-  );
+  // Already-present items count as verified copies from the start.
+  const collected = copyCollector(plan);
+  record.copies = collected.copies;
   const syncStatuses = (): void => {
     for (const s of job.statuses()) {
       model.set(
@@ -312,28 +316,8 @@ export function launchIngest(
         s.finalRelPath === undefined ? undefined : projectRel(s.destinationId, s.finalRelPath),
       );
     }
-    for (const r of sink.records) {
-      const it = plan.items.find((p) => p.itemId === r.itemId);
-      const src = plan.sources.find((s) => s.sourceId === it?.sourceId);
-      const c = record.copies.get(r.itemId) ?? {
-        cardId: src?.cardId ?? null,
-        bytes: r.sizeBytes,
-        disks: new Set<string>(),
-      };
-      c.disks.add(disks.get(r.destinationId) ?? r.destinationId);
-      record.copies.set(r.itemId, c);
-    }
+    collected.add(sink.records);
   };
-  // Already-present items count as verified copies for the single-copy banner.
-  for (const it of plan.items) {
-    if (it.action !== 'already-present') continue;
-    const src = plan.sources.find((s) => s.sourceId === it.sourceId);
-    record.copies.set(it.itemId, {
-      cardId: src?.cardId ?? null,
-      bytes: it.sizeBytes,
-      disks: new Set(it.targets.map((t) => disks.get(t.destinationId) ?? t.destinationId)),
-    });
-  }
   job.on((e) => {
     if (e.type === 'state') {
       syncStatuses();

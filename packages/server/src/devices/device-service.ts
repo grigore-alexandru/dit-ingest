@@ -72,6 +72,21 @@ const CAMERA_FOLDERS = new Set([
   'm4root',
 ]);
 
+/** Root entries that say nothing about the volume's purpose (OS bookkeeping and hidden names). */
+const SYSTEM_ENTRIES = new Set(['system volume information', '$recycle.bin', 'lost+found']);
+
+/** At this many ordinary root folders a volume with camera folders is a working drive, not a card. */
+const GENERAL_PURPOSE_FOLDERS = 5;
+
+function userFolderCount(rootNames: readonly string[]): number {
+  return rootNames.filter((n) => {
+    const l = n.toLowerCase();
+    return (
+      !n.startsWith('.') && !n.startsWith('$') && !SYSTEM_ENTRIES.has(l) && !CAMERA_FOLDERS.has(l)
+    );
+  }).length;
+}
+
 export function cameraFoldersOf(rootNames: readonly string[]): string[] {
   return rootNames.filter((n) => CAMERA_FOLDERS.has(n.toLowerCase())).sort();
 }
@@ -87,7 +102,12 @@ export function assignRole(volume: VolumeInfo, inspection: VolumeInspection): De
     return 'unassigned';
   if (!inspection.readable) return volume.kind === 'sd-card' ? 'source-candidate' : 'unassigned';
   if (volume.kind === 'sd-card') return 'source-candidate';
-  return cameraFoldersOf(inspection.rootNames).length > 0 ? 'source-candidate' : 'unassigned';
+  if (cameraFoldersOf(inspection.rootNames).length === 0) return 'unassigned';
+  // Camera folders next to many ordinary folders mean a general-purpose drive (a working SSD that
+  // once received a DCIM copy), not a card: it must stay usable as a destination.
+  return userFolderCount(inspection.rootNames) >= GENERAL_PURPOSE_FOLDERS
+    ? 'unassigned'
+    : 'source-candidate';
 }
 
 export interface DeviceServiceOptions {

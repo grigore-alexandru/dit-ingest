@@ -46,6 +46,12 @@ import {
   ReportsResponseSchema,
   SessionReportSchema,
 } from './reports.js';
+import {
+  ApproveRenameRequestSchema,
+  RenameProposalSchema,
+  RenameRequestSchema,
+  RenameResultSchema,
+} from './renames.js';
 import { ApproveSyncRequestSchema, SyncProposalSchema, SyncRequestSchema } from './sync.js';
 
 /**
@@ -215,6 +221,21 @@ export const API_ROUTES = {
     params: idParam(z.string().min(1)),
     body: ApproveSyncRequestSchema,
     response: JobSchema,
+  },
+
+  proposeRename: {
+    method: 'POST',
+    path: '/api/renames',
+    body: RenameRequestSchema,
+    response: RenameProposalSchema,
+    cli: 'dit rename',
+  },
+  approveRename: {
+    method: 'POST',
+    path: '/api/renames/:id/approve',
+    params: idParam(z.string().min(1)),
+    body: ApproveRenameRequestSchema,
+    response: RenameResultSchema,
   },
 
   listReports: {

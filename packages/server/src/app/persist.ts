@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import nodePath from 'node:path';
 import type { Job, WriteGuard } from '@dit/shared';
 import type { PlanEntry } from './app.js';
+import type { SyncedCopy } from './card-copies.js';
 import { writeJsonAtomic } from './store.js';
 
 /** Persisted ingest job: the API job without its live progress (rebuilt from the plan on restart). */
@@ -16,11 +17,13 @@ const SAFE_ID = /^[A-Za-z0-9-]{1,80}$/;
 export class AppPersistence {
   readonly #plansDir: string;
   readonly #jobsDir: string;
+  readonly #syncedDir: string;
   readonly #guard: WriteGuard;
 
   constructor(dataDir: string, guard: WriteGuard) {
     this.#plansDir = nodePath.join(dataDir, 'plans');
     this.#jobsDir = nodePath.join(dataDir, 'jobs');
+    this.#syncedDir = nodePath.join(dataDir, 'synced');
     this.#guard = guard;
   }
 
@@ -41,6 +44,20 @@ export class AppPersistence {
       { schema: 1, job },
       this.#guard,
     );
+  }
+
+  /** The verified copies one sync run made. */
+  saveSyncedCopies(runId: string, copies: readonly SyncedCopy[]): void {
+    if (!SAFE_ID.test(runId) || copies.length === 0) return;
+    writeJsonAtomic(
+      nodePath.join(this.#syncedDir, `${runId}.json`),
+      { schema: 1, copies },
+      this.#guard,
+    );
+  }
+
+  loadSyncedCopies(): SyncedCopy[] {
+    return readAll<{ schema: 1; copies: SyncedCopy[] }>(this.#syncedDir).flatMap((x) => x.copies);
   }
 
   loadPlans(): PlanEntry[] {

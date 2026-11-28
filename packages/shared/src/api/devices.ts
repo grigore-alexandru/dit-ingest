@@ -43,6 +43,15 @@ export const SourceSchema = z.object({
     byCategory: z.array(
       z.object({ category: z.enum(CATEGORIES), files: CountSchema, bytes: BytesSchema }),
     ),
+    /** Included files per extension (upper case, no dot; "" for none), largest first. */
+    byExtension: z.array(
+      z.object({
+        ext: z.string(),
+        category: z.enum(CATEGORIES),
+        files: CountSchema,
+        bytes: BytesSchema,
+      }),
+    ),
     firstCaptureLocal: LocalDateTimeSchema.nullable(),
     lastCaptureLocal: LocalDateTimeSchema.nullable(),
     scannedAt: IsoUtcSchema.nullable(),

@@ -159,7 +159,7 @@ Machine TZ was UTC−8 (the reference writes local time plus the current offset)
 <hashlist version="2.0" xmlns="urn:ASC:MHL:v2.0">
   <creatorinfo>
     <creationdate>2026-11-09T20:51:00-08:00</creationdate>
-    <hostname>MacBook-Air-6.local</hostname>
+    <hostname>example-mac.local</hostname>
     <tool version="1.2">ascmhl</tool>
     <author role="DIT">Test DIT</author>
     <location>Bucharest</location>

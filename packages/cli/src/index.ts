@@ -23,6 +23,7 @@ export const HELP = `dit — DIT Ingest command line (JSON output; --pretty for 
   dit run <plan-id> [--wait]                   start the copy job
   dit job <job-id> [--wait|--pause|--resume|--cancel]
   dit verify <drive|project> [--cold] [--wait] re-hash against registry + MHL
+  dit rename <project> --map <file.json>       propose renaming ingested files; then: dit rename approve <id> --hash <h>
   dit sync <project> [--approve <proposal-id> --hash <hash> --actions <id,…> [--wait]]
   dit report <session> [--narrative-file <file>] | dit report list [--project <id>]
   dit history [query…]                         search past sessions
@@ -66,6 +67,8 @@ export async function main(
         dest: { type: 'string', multiple: true },
         'camera-offset': { type: 'string', multiple: true },
         project: { type: 'string' },
+        map: { type: 'string' },
+        drive: { type: 'string' },
         hash: { type: 'string' },
         approve: { type: 'string' },
         actions: { type: 'string' },

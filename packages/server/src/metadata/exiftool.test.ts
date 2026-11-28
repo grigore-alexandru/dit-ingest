@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -67,7 +68,7 @@ const SONY_NRT_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </NonRealTimeMeta>
 `;
 
-const SAMPLES = '/Users/alexandru_grigore/Documents/Coding/dit-ingest/fixtures/samples';
+const SAMPLES = fileURLToPath(new URL('../../../../fixtures/samples', import.meta.url));
 
 function project(): ProjectSettings {
   return {

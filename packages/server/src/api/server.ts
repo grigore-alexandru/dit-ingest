@@ -16,12 +16,14 @@ import {
 import type { z } from 'zod';
 import {
   App,
+  approveRename,
   approveSync,
   attachNarrative,
   eject,
   getReport,
   history,
   listReports,
+  proposeRename,
   proposeSync,
   reportFile,
   startIngest,
@@ -162,6 +164,9 @@ function handlers(app: App): Record<ApiRouteName, Handler> {
     proposeSync: ({ body }) => proposeSync(app, b('proposeSync', body).projectId),
     approveSync: ({ params, body }) =>
       Promise.resolve(approveSync(app, p('approveSync', params).id, b('approveSync', body))),
+    proposeRename: ({ body }) => proposeRename(app, b('proposeRename', body)),
+    approveRename: ({ params, body }) =>
+      approveRename(app, p('approveRename', params).id, b('approveRename', body)),
     listReports: ({ query }) => {
       const x = q('listReports', query);
       return Promise.resolve({ reports: listReports(app, x.projectId, x.limit) });

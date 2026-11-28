@@ -4,6 +4,7 @@ export * from './projects.js';
 export * from './plans.js';
 export * from './jobs.js';
 export * from './sync.js';
+export * from './renames.js';
 export * from './reports.js';
 export * from './events.js';
 export * from './routes.js';

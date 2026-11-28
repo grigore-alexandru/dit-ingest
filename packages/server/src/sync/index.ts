@@ -41,3 +41,13 @@ export {
   repairApprovable,
   type MigrationResult,
 } from './migration.js';
+export {
+  RENAME_ACTION,
+  executeRename,
+  proposeRename,
+  renameApprovable,
+  type RenameDeps,
+  type RenameItem,
+  type RenameProposal,
+  type RenameResult,
+} from './rename.js';

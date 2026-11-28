@@ -59,6 +59,19 @@ describe('ApproveBar', () => {
     expect(onApprove).toHaveBeenCalledOnce();
   });
 
+  it('speaks of the "plan", not of internal type names', () => {
+    render(
+      <ApproveBar
+        plan={{ ...plan, inbox: [], state: 'expired', expiredReason: 'card changed' }}
+        busy={false}
+        onApprove={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('approve-bar').textContent).toContain('Plan expired');
+    expect(screen.getByTestId('approve-bar').textContent).not.toContain('ApiPlan');
+  });
+
   it('offers Start copy once approved', () => {
     const onStart = vi.fn();
     render(

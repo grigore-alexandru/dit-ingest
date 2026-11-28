@@ -169,6 +169,28 @@ describe.runIf(isDarwin || isWin32)('renameNoReplace', () => {
   });
 });
 
+describe.runIf(isDarwin)('renameNoReplaceFallback (exFAT has no RENAME_EXCL)', () => {
+  it('renames onto a free name', async () => {
+    const { renameNoReplaceFallback } = await import('./darwin.js');
+    const { path: from, data } = writeRandom('fb-src.part', 500);
+    const to = nodePath.join(dir, 'fb-dst.bin');
+    renameNoReplaceFallback(from, to);
+    expect(fs.existsSync(from)).toBe(false);
+    expect(new Uint8Array(fs.readFileSync(to))).toEqual(data);
+  });
+
+  it('throws NAME_COLLISION and leaves both files when the target exists', async () => {
+    const { renameNoReplaceFallback } = await import('./darwin.js');
+    const { path: from, data: a } = writeRandom('fb-a.part', 100);
+    const { path: to, data: b } = writeRandom('fb-b.bin', 200);
+    expectDitError(() => {
+      renameNoReplaceFallback(from, to);
+    }, 'NAME_COLLISION');
+    expect(new Uint8Array(fs.readFileSync(from))).toEqual(a);
+    expect(new Uint8Array(fs.readFileSync(to))).toEqual(b);
+  });
+});
+
 describe.runIf(isDarwin)('darwin', () => {
   const nos = loadNativeOs();
 

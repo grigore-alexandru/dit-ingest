@@ -6,6 +6,9 @@ import type {
   Job,
   JobId,
   ProjectId,
+  RenameProposal as ApiRenameProposal,
+  RenameRequest,
+  RenameResult as ApiRenameResult,
   SyncAction,
   SyncActionKind,
 } from '@dit/shared';
@@ -13,7 +16,11 @@ import { CopyJob, createRealIo, type CommitSink, type VerifiedRecord } from '../
 import { DitError } from '../errors/index.js';
 import {
   approve,
+  executeRename,
   executeSync,
+  proposeRename as proposeRenameCore,
+  renameApprovable,
+  type RenameProposal,
   proposeSync as proposeSyncCore,
   syncApprovable,
   type CopyRunResult,
@@ -260,8 +267,37 @@ export async function proposeSync(app: App, projectId: string): Promise<ApiSyncP
   };
 }
 
+/** Sync copies count toward card safety (G7), so they are remembered like ingest copies. */
+function rememberSynced(
+  app: App,
+  input: Parameters<RunCopy>[0],
+  records: readonly VerifiedRecord[],
+  driveRoots: ReadonlyMap<string, string>,
+): void {
+  const copies = records.flatMap((r) => {
+    const dest = input.destinations.find((d) => d.destinationId === r.destinationId);
+    const root = driveRoots.get(r.destinationId);
+    if (dest === undefined || root === undefined) return [];
+    const relPath = nodePath.relative(root, nodePath.join(dest.root, r.relPath));
+    return [
+      {
+        driveId: r.destinationId,
+        diskAtCopy: dest.physicalDiskKey ?? `drive:${r.destinationId}`,
+        relPath: relPath.split(nodePath.sep).join('/'),
+        hash: r.xxh128,
+        sizeBytes: r.sizeBytes,
+      },
+    ];
+  });
+  app.addSyncedCopies(copies);
+  app.persist.saveSyncedCopies(crypto.randomUUID(), copies);
+}
+
 /** A copy run for sync: the same transactional engine (`.part` → verify → no-replace rename). */
-function runCopyFor(app: App): RunCopy {
+function runCopyFor(app: App, sides: readonly SyncSideInput[]): RunCopy {
+  const driveRoots = new Map(
+    sides.flatMap((s) => (s.driveRoot === null ? [] : [[s.driveId, s.driveRoot] as const])),
+  );
   return async (input): Promise<CopyRunResult> => {
     const records: VerifiedRecord[] = [];
     const sink: CommitSink = {
@@ -281,6 +317,7 @@ function runCopyFor(app: App): RunCopy {
       mhlCreator: app.mhlCreator,
     });
     await job.start();
+    rememberSynced(app, input, records, driveRoots);
     return {
       verified: records,
       failed: job
@@ -325,7 +362,7 @@ export function approveSync(
       const res = await executeSync(entry.prep, token, {
         master: entry.sides[0],
         replica: entry.sides[1],
-        runCopy: runCopyFor(app),
+        runCopy: runCopyFor(app, entry.sides),
         guard: app.guard,
         clock: app.clock,
         sessionId: crypto.randomUUID(),
@@ -378,7 +415,10 @@ export async function eject(
   );
   if (busy) throw new DitError('NOT_SAFE_TO_EJECT', 'A job is reading this source', { volumeKey });
   if (!allowUnverified) {
-    const health = src.entry?.card ? app.cardHealth(src.entry.card.cardId) : null;
+    // A card is judged by what it holds now, so it is read again (this also refreshes the drives).
+    if (src.kind === 'card') await app.scan([volumeKey], undefined);
+    const card = app.sourceRuntimes().find((s) => s.volumeKey === volumeKey)?.entry?.card;
+    const health = card ? app.cardHealth(card.cardId) : null;
     const folderCopies = [...app.jobs.values()].filter(
       (j) => j.sourceVolumeKeys.includes(volumeKey) && j.job.kind === 'ingest',
     );
@@ -386,9 +426,13 @@ export async function eject(
       folderCopies.length > 0 &&
       folderCopies.every((j) => j.job.state === 'completed') &&
       folderCopies.every((j) =>
-        [...j.copies.values()].every((c) => c.disks.size >= app.config.safety.requiredCopies),
+        [...j.copies.values()].every(
+          (c) =>
+            new Set([...c.targets.values()].map((t) => t.diskAtCopy)).size >=
+            app.config.safety.requiredCopies,
+        ),
       );
-    const safe = health === null ? folderSafe : health === 'safe-to-format';
+    const safe = src.kind === 'folder' ? folderSafe : health === 'safe-to-format';
     if (!safe)
       throw new DitError(
         'NOT_SAFE_TO_EJECT',
@@ -410,4 +454,100 @@ export async function eject(
   }
   await app.devices.refresh().catch(() => undefined);
   return { ejected: true, volumeKey, reason: null };
+}
+
+// ------------------------------------------------------------------------------------------------ rename
+
+interface RenameEntry {
+  proposal: RenameProposal;
+  projectId: ProjectId;
+  driveId: DriveId;
+  driveName: string;
+  driveRoot: string;
+  projectRelPath: string;
+}
+const renameProposals = new WeakMap<App, Map<string, RenameEntry>>();
+const renameStore = (app: App): Map<string, RenameEntry> => {
+  let m = renameProposals.get(app);
+  if (m === undefined) {
+    m = new Map<string, RenameEntry>();
+    renameProposals.set(app, m);
+  }
+  return m;
+};
+
+/** POST /api/renames: validates renames of already-ingested files on a connected copy; writes nothing. */
+export async function proposeRename(app: App, body: RenameRequest): Promise<ApiRenameProposal> {
+  const projectId = body.projectId as ProjectId;
+  const replicas = app.catalog.projects.listReplicas(projectId);
+  const replica =
+    body.driveId === undefined
+      ? (replicas.find((r) => r.role === 'master') ?? replicas[0])
+      : replicas.find((r) => r.driveId === body.driveId);
+  if (replica === undefined)
+    throw new DitError('NOT_FOUND', 'No copy of this project on that drive', { projectId });
+  const drive = (await app.destRuntimes()).find((d) => d.driveId === replica.driveId);
+  if (drive === undefined)
+    throw new DitError('DESTINATION_GONE', 'Drive is not connected', { driveId: replica.driveId });
+  const registry = await app.openRegistry(drive);
+  const proposal = await proposeRenameCore({
+    projectRoot: nodePath.join(drive.root, replica.relPath),
+    renames: body.renames,
+    registry: { registry, driveId: replica.driveId, projectRelPath: replica.relPath },
+  });
+  renameStore(app).set(proposal.proposalId, {
+    proposal,
+    projectId,
+    driveId: replica.driveId,
+    driveName: drive.name,
+    driveRoot: drive.root,
+    projectRelPath: replica.relPath,
+  });
+  return {
+    proposalId: proposal.proposalId,
+    proposalHash: proposal.proposalHash,
+    projectId,
+    driveId: replica.driveId,
+    driveName: drive.name,
+    renames: proposal.renames,
+  };
+}
+
+/** POST /api/renames/:id/approve: runs the renames the user approved (same hash only). */
+export async function approveRename(
+  app: App,
+  proposalId: string,
+  body: { proposalHash: string },
+): Promise<ApiRenameResult> {
+  const entry = renameStore(app).get(proposalId);
+  if (entry === undefined)
+    throw new DitError('NOT_FOUND', 'Unknown rename proposal', { proposalId });
+  if (entry.proposal.proposalHash !== body.proposalHash)
+    throw new DitError('PLAN_HASH_MISMATCH', 'The proposal changed since it was shown', {
+      proposalId,
+    });
+  const token = approve(renameApprovable(entry.proposal), ['rename'], app.clock);
+  renameStore(app).delete(proposalId);
+  const drive = (await app.destRuntimes()).find((d) => d.driveId === entry.driveId);
+  if (drive === undefined)
+    throw new DitError('DESTINATION_GONE', 'Drive is not connected', { driveId: entry.driveId });
+  const res = await executeRename(entry.proposal, token, {
+    projectRoot: nodePath.join(drive.root, entry.projectRelPath),
+    projectRelPath: entry.projectRelPath,
+    driveId: entry.driveId,
+    registry: await app.openRegistry(drive),
+    guard: app.guard,
+    clock: app.clock,
+    creator: app.mhlCreator,
+  });
+  return {
+    done: res.done.length,
+    failed: res.failed.map((f) => ({
+      from: f.item.from,
+      to: f.item.to,
+      code: f.code,
+      message: f.message,
+    })),
+    mhlGeneration: res.mhlGeneration,
+  };
 }
